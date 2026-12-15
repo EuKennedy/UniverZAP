@@ -133,8 +133,11 @@ class ReconnectService {
     }
   };
 
-  onDisconnect = () => {
-    this.disconnectTime = new Date();
+  // Counted from the last sign of life, not from when the browser noticed the
+  // drop: a laptop that slept 20 minutes would otherwise refetch only the
+  // last few seconds and keep every conversation as it was before sleeping.
+  onDisconnect = lastAliveAt => {
+    this.disconnectTime = lastAliveAt ? new Date(lastAliveAt) : new Date();
     this.setConversationLastMessageId();
   };
 

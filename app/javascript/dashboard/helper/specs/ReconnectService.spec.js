@@ -332,6 +332,13 @@ describe('ReconnectService', () => {
       expect(reconnectService.disconnectTime).toBeInstanceOf(Date);
       expect(reconnectService.setConversationLastMessageId).toHaveBeenCalled();
     });
+
+    it('counts the disconnect from the last ping, not from when it was noticed', () => {
+      reconnectService.setConversationLastMessageId = vi.fn();
+      const lastAliveAt = Date.now() - 20 * 60 * 1000;
+      reconnectService.onDisconnect(lastAliveAt);
+      expect(reconnectService.disconnectTime.getTime()).toBe(lastAliveAt);
+    });
   });
 
   describe('onReconnect', () => {

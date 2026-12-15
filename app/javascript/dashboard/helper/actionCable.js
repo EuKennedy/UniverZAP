@@ -137,8 +137,8 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   // eslint-disable-next-line class-methods-use-this
-  onDisconnected = () => {
-    emitter.emit(BUS_EVENTS.WEBSOCKET_DISCONNECT);
+  onDisconnected = lastAliveAt => {
+    emitter.emit(BUS_EVENTS.WEBSOCKET_DISCONNECT, lastAliveAt);
   };
 
   isAValidEvent = data => {
