@@ -96,8 +96,8 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
 
     get "#{base}/stats", headers: admin.create_new_auth_token
 
-    expect(response.parsed_body['connections']).to eq([{ 'inbox_id' => channel.inbox.id, 'name' => channel.inbox.name, 'official' => true,
-                                                          'today' => 1, 'daily_cap' => 2_000 }])
+    expected = { 'inbox_id' => channel.inbox.id, 'name' => channel.inbox.name, 'official' => true, 'today' => 1, 'daily_cap' => 2_000 }
+    expect(response.parsed_body['connections']).to eq([expected])
   end
 
   it 'duplica em rascunho sem destinatários' do
