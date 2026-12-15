@@ -136,4 +136,61 @@ RSpec.describe Broadcasts::DispatchJob do
       expect(broadcast.broadcast_recipients.status_sent.count).to eq(1)
     end
   end
+
+  describe 'API oficial: só o limite da conta na Meta' do
+    let(:channel) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
+    end
+    let(:inbox) { channel.inbox }
+    let(:meta_limit) { 2_000 }
+    let(:broadcast) do
+      create(:broadcast, account: account, inbox: inbox, mode: 'official', status: :running,
+                         audience: { 'contact_ids' => contacts.map(&:id) }, throttle: { 'daily_cap' => 1, 'hourly_cap' => 1 })
+    end
+
+    before do
+      allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: meta_limit))
+    end
+
+    it 'sai em lote, fora do horário comercial e acima dos tetos do número não oficial' do
+      run_at(zone.parse('2026-10-25 23:00'))
+
+      expect(broadcast.broadcast_recipients.status_sent.count).to eq(3)
+      expect(broadcast.reload).to be_status_completed
+    end
+
+    context 'when the account limit is used up by the same WABA in the last 24h' do
+      let(:meta_limit) { 2 }
+
+      before do
+        other = create(:broadcast, account: account, inbox: inbox, mode: 'official')
+        2.times { create(:broadcast_recipient, broadcast: other, status: :sent, sent_at: zone.parse('2026-10-20 08:00')) }
+      end
+
+      it 'espera vagar e tenta de novo' do
+        run_at(zone.parse('2026-10-20 10:00'))
+
+        expect(broadcast.broadcast_recipients.status_sent.count).to eq(0)
+        expect(Time.zone.at(enqueued_jobs.last[:at])).to be_within(1.second).of(zone.parse('2026-10-20 10:10'))
+      end
+
+      it 'volta a enviar quando o envio mais antigo sai da janela de 24h' do
+        run_at(zone.parse('2026-10-21 08:30'))
+
+        expect(broadcast.broadcast_recipients.status_sent.count).to eq(2)
+      end
+    end
+
+    context 'when the account has no daily limit' do
+      let(:meta_limit) { nil }
+
+      it 'manda em lotes e agenda o próximo em seguida' do
+        stub_const('Broadcasts::DispatchJob::OFFICIAL_BATCH', 2)
+        run_at(zone.parse('2026-10-20 10:00'))
+
+        expect(broadcast.broadcast_recipients.status_sent.count).to eq(2)
+        expect(Time.zone.at(enqueued_jobs.last[:at])).to be_within(0.5.seconds).of(zone.parse('2026-10-20 10:00:01'))
+      end
+    end
+  end
 end

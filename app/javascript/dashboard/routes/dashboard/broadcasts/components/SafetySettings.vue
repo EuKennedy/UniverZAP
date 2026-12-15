@@ -1,11 +1,14 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 // Proteção anti-bloqueio do disparo. Os limites de cada campo são os mesmos
 // que o backend impõe (Broadcast::HARD_LIMITS): o formulário só explica o que
-// o servidor já garante.
+// o servidor já garante. Na API oficial o ritmo é o limite da conta na Meta:
+// sobram só a guarda de quem está em atendimento e a pausa por falhas.
 const props = defineProps({
   modelValue: { type: Object, required: true },
+  official: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -23,6 +26,19 @@ const NUMBER_FIELDS = [
   { key: 'quiet_hours', min: 0, max: 168 },
   { key: 'max_failures', min: 1, max: 20 },
 ];
+const OFFICIAL_FIELDS = ['quiet_hours', 'max_failures'];
+
+const hint = computed(() =>
+  props.official
+    ? t('BROADCAST.SAFETY.OFFICIAL_HINT')
+    : t('BROADCAST.SAFETY.HINT')
+);
+
+const fields = computed(() =>
+  props.official
+    ? NUMBER_FIELDS.filter(field => OFFICIAL_FIELDS.includes(field.key))
+    : NUMBER_FIELDS
+);
 
 const set = (key, value) =>
   emit('update:modelValue', { ...props.modelValue, [key]: value });
@@ -41,10 +57,10 @@ const toggleDay = day => {
 <template>
   <div class="flex flex-col gap-4" data-testid="safety-settings">
     <p class="m-0 text-xs text-n-slate-11">
-      {{ t('BROADCAST.SAFETY.HINT') }}
+      {{ hint }}
     </p>
 
-    <div class="flex flex-col gap-1.5">
+    <div v-if="!official" class="flex flex-col gap-1.5">
       <span class="text-xs font-medium text-n-slate-11">
         {{ t('BROADCAST.SAFETY.WEEKDAYS') }}
       </span>
@@ -69,7 +85,7 @@ const toggleDay = day => {
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <label
-        v-for="field in NUMBER_FIELDS"
+        v-for="field in fields"
         :key="field.key"
         class="flex flex-col gap-1.5"
       >
@@ -88,7 +104,7 @@ const toggleDay = day => {
       </label>
     </div>
 
-    <label class="flex items-start gap-2 cursor-pointer">
+    <label v-if="!official" class="flex items-start gap-2 cursor-pointer">
       <input
         :checked="Boolean(modelValue.smart_timing)"
         type="checkbox"

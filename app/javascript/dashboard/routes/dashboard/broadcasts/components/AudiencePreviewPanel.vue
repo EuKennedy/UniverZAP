@@ -19,6 +19,26 @@ const withMissing = computed(
       .length
 );
 const estimate = computed(() => props.preview?.estimate);
+// Official mode: the pace is the Meta account limit, not our cadence.
+const estimateText = computed(() => {
+  const data = estimate.value;
+  if (!data) return '';
+  if (!data.official) {
+    return t('BROADCAST.PREVIEW.ESTIMATE', {
+      perHour: data.per_hour,
+      perDay: data.per_day,
+      days: data.days,
+      start: data.window_start,
+      end: data.window_end,
+    });
+  }
+  if (data.unlimited) return t('BROADCAST.PREVIEW.ESTIMATE_OFFICIAL_UNLIMITED');
+  if (!data.meta_limit) return '';
+  return t('BROADCAST.PREVIEW.ESTIMATE_OFFICIAL', {
+    limit: data.meta_limit,
+    days: data.days,
+  });
+});
 </script>
 
 <template>
@@ -55,18 +75,10 @@ const estimate = computed(() => props.preview?.estimate);
     </ul>
 
     <p
-      v-if="estimate && preview.eligible_count"
+      v-if="estimateText && preview.eligible_count"
       class="m-0 text-[11px] text-n-slate-11"
     >
-      {{
-        t('BROADCAST.PREVIEW.ESTIMATE', {
-          perHour: estimate.per_hour,
-          perDay: estimate.per_day,
-          days: estimate.days,
-          start: estimate.window_start,
-          end: estimate.window_end,
-        })
-      }}
+      {{ estimateText }}
     </p>
 
     <p v-if="withMissing" class="m-0 text-[11px] text-n-amber-11">

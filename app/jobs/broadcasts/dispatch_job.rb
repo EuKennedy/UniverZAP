@@ -12,8 +12,17 @@
 #   - pausa sozinho depois de `max_failures` falhas seguidas (ou falha demais
 #     no geral): falha em série costuma ser a sessão caindo ou o número sob
 #     restrição, e insistir é o que transforma restrição em banimento.
+#
+# API oficial (Meta): nada de janela, intervalo ou teto nosso. Sai em lotes
+# até o limite que a própria conta tem na Meta (pessoas por 24h, janela
+# móvel); bateu o limite, espera vagar e continua sozinho. A guarda por
+# destinatário e a pausa por falhas valem igual.
 class Broadcasts::DispatchJob < ApplicationJob
   queue_as :low
+
+  OFFICIAL_BATCH = 50
+  OFFICIAL_DELAY = 1.second
+  OFFICIAL_RETRY = 10.minutes
 
   BREATHER_CHANCE = 12
   BREATHER = 300..600
@@ -70,6 +79,7 @@ class Broadcasts::DispatchJob < ApplicationJob
   # schedules its own wake-up and the batch is skipped.
   def waiting?
     return finish_or_wait || true unless @broadcast.broadcast_recipients.ready.exists?
+    return official_capped? if @broadcast.official?
     return wake_at(window.next_open + jitter) || true unless window.open?
 
     capped?
@@ -132,10 +142,10 @@ class Broadcasts::DispatchJob < ApplicationJob
   end
 
   def send_batch
-    target = rand(@broadcast.batch_min..[@broadcast.batch_max, @broadcast.batch_min].max)
+    target = batch_target
     sent = 0
     @broadcast.broadcast_recipients.ready.includes(:contact).order(:id).limit(SCAN_LIMIT).each do |recipient|
-      break if sent >= target || capped?(reschedule: false)
+      break if sent >= target || (!@broadcast.official? && capped?(reschedule: false))
 
       reason = Broadcasts::RecipientGuard.new(contact: recipient.contact, quiet_hours: @broadcast.quiet_hours).skip_reason
       next recipient.update!(status: :skipped, skip_reason: reason) if reason
@@ -145,7 +155,38 @@ class Broadcasts::DispatchJob < ApplicationJob
     end
   end
 
+  def batch_target
+    return [OFFICIAL_BATCH, official_room].min if @broadcast.official?
+
+    rand(@broadcast.batch_min..[@broadcast.batch_max, @broadcast.batch_min].max)
+  end
+
+  # Vagas que o limite da conta na Meta ainda deixa nas últimas 24h. O limite é
+  # do portfólio, então conta o que saiu por qualquer caixa da mesma WABA.
+  def official_room
+    @official_room ||= begin
+      limit = Broadcasts::MetaMessagingLimit.new(@broadcast.inbox).daily_limit
+      limit.nil? ? OFFICIAL_BATCH : limit - sent_on_waba_since(24.hours.ago)
+    end
+  end
+
+  def official_capped?
+    return false if official_room.positive?
+
+    wake_at(OFFICIAL_RETRY.from_now)
+    true
+  end
+
+  def sent_on_waba_since(time)
+    waba = @broadcast.inbox.channel.provider_config['business_account_id']
+    channels = Channel::Whatsapp.where("provider_config ->> 'business_account_id' = ?", waba).select(:id)
+    inboxes = Inbox.where(channel_type: 'Channel::Whatsapp', channel_id: channels).select(:id)
+    BroadcastRecipient.joins(:broadcast).where(broadcasts: { inbox_id: inboxes }).where(sent_at: time..).distinct.count(:contact_id)
+  end
+
   def schedule_next
+    return self.class.set(wait: OFFICIAL_DELAY).perform_later(@broadcast.id, @token) if @broadcast.official?
+
     delay = rand(@broadcast.delay_min..[@broadcast.delay_max, @broadcast.delay_min].max)
     delay += rand(BREATHER) if rand(BREATHER_CHANCE).zero?
     self.class.set(wait: delay.seconds).perform_later(@broadcast.id, @token)

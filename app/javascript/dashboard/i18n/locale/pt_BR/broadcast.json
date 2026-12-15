@@ -100,6 +100,8 @@
       "LAUNCH_CONFIRM_RELAUNCH": "Disparar para {count} contatos novos? Os {sent} que já receberam não recebem de novo.",
       "LAUNCH_NOTHING_NEW": "Todos dessa audiência já receberam esta campanha. Adicione contatos novos para disparar de novo.",
       "LAUNCH_CONFIRM_SAFETY": "{eligible} vão receber de fato, cerca de {perHour}/hora entre {start}h e {end}h (~{days} dia(s)).",
+      "LAUNCH_CONFIRM_OFFICIAL": "{eligible} vão receber de fato. O limite da sua conta na Meta é de {limit} pessoas a cada 24h (~{days} dia(s)).",
+      "LAUNCH_CONFIRM_OFFICIAL_UNLIMITED": "{eligible} vão receber de fato. Sua conta na Meta não tem limite diário.",
       "LAUNCH_CONFIRM_SCHEDULED": "Começa em {when}.",
       "PAUSED_BY_FAILURES": "Pausado automaticamente: vários envios falharam seguidos. Confira a conexão do WhatsApp antes de retomar.",
       "SUBTITLE": "{inbox} · {ready} de {total} etapas prontas",
@@ -294,6 +296,7 @@
     },
     "SAFETY": {
       "HINT": "Número não oficial: as mensagens saem uma por vez, com intervalo aleatório, só no horário comercial e dentro dos limites por hora e por dia de cada conexão. Quem pediu para não receber ou está em atendimento é pulado, e o disparo pausa sozinho se as falhas se repetirem.",
+      "OFFICIAL_HINT": "API oficial: quem dita o ritmo é a Meta. As mensagens saem o mais rápido possível até o limite da sua conta na Meta (pessoas a cada 24h, em janela móvel), e o disparo continua sozinho quando o limite libera. Horário, intervalo e tetos não se aplicam. Quem pediu para não receber ou está em atendimento continua sendo pulado.",
       "WEEKDAYS": "Dias",
       "DAYS": {
         "D0": "D",
@@ -322,6 +325,8 @@
         "RECENT_ACTIVITY": "1 está conversando com o salão agora — fica de fora | {count} estão conversando com o salão agora — ficam de fora"
       },
       "ESTIMATE": "Cerca de {perHour}/hora e até {perDay}/dia, das {start}h às {end}h: ~{days} dia(s) para chegar em todas.",
+      "ESTIMATE_OFFICIAL": "Limite da sua conta na Meta: {limit} pessoas a cada 24h: ~{days} dia(s) para chegar em todas.",
+      "ESTIMATE_OFFICIAL_UNLIMITED": "Sua conta na Meta não tem limite diário: todas recebem hoje.",
       "MISSING": "1 da amostra tem variável vazia | {count} da amostra têm variável vazia",
       "SAMPLE": "O que as {count} primeiras recebem",
       "SKIP": {

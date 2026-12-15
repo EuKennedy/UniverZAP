@@ -100,6 +100,8 @@
       "LAUNCH_CONFIRM_RELAUNCH": "Send to {count} new contacts? The {sent} who already received it will not get it again.",
       "LAUNCH_NOTHING_NEW": "Everyone in this audience has already received this campaign. Add new contacts to send again.",
       "LAUNCH_CONFIRM_SAFETY": "{eligible} will actually receive it, about {perHour}/hour between {start}h and {end}h (~{days} day(s)).",
+      "LAUNCH_CONFIRM_OFFICIAL": "{eligible} will actually receive it. Your Meta account limit is {limit} people every 24h (~{days} day(s)).",
+      "LAUNCH_CONFIRM_OFFICIAL_UNLIMITED": "{eligible} will actually receive it. Your Meta account has no daily limit.",
       "LAUNCH_CONFIRM_SCHEDULED": "It starts on {when}.",
       "PAUSED_BY_FAILURES": "Paused automatically: several sends failed in a row. Check the WhatsApp connection before resuming.",
       "SUBTITLE": "{inbox} · {ready} of {total} steps ready",
@@ -294,6 +296,7 @@
     },
     "SAFETY": {
       "HINT": "Unofficial number: messages go out one at a time, at random intervals, only during business hours, within hourly and daily limits per connection. Opt-outs and customers being served are skipped, and the broadcast pauses itself if failures repeat.",
+      "OFFICIAL_HINT": "Official API: Meta sets the pace. Messages go out as fast as possible up to your Meta account limit (people per 24h, rolling), and the broadcast resumes on its own when the limit frees up. Business hours, intervals and caps do not apply. Opt-outs and customers being served are still skipped.",
       "WEEKDAYS": "Days",
       "DAYS": {
         "D0": "Su",
@@ -322,6 +325,8 @@
         "RECENT_ACTIVITY": "1 is talking to the salon now — left out | {count} are talking to the salon now — left out"
       },
       "ESTIMATE": "About {perHour}/hour and up to {perDay}/day, {start}h–{end}h: ~{days} day(s) to reach everyone.",
+      "ESTIMATE_OFFICIAL": "Your Meta account limit: {limit} people every 24h: ~{days} day(s) to reach everyone.",
+      "ESTIMATE_OFFICIAL_UNLIMITED": "Your Meta account has no daily limit: everyone gets it today.",
       "MISSING": "1 in the sample has an empty variable | {count} in the sample have an empty variable",
       "SAMPLE": "What the first {count} receive",
       "SKIP": {

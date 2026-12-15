@@ -794,6 +794,26 @@ const setColdConfirmation = async confirmed => {
   }
 };
 
+// Official mode follows the Meta account limit instead of our cadence.
+const launchPaceLine = (eligible, estimate) => {
+  if (!estimate.official) {
+    return t('BROADCAST.COMPOSER.LAUNCH_CONFIRM_SAFETY', {
+      eligible,
+      perHour: estimate.per_hour,
+      start: estimate.window_start,
+      end: estimate.window_end,
+      days: estimate.days,
+    });
+  }
+  return estimate.unlimited
+    ? t('BROADCAST.COMPOSER.LAUNCH_CONFIRM_OFFICIAL_UNLIMITED', { eligible })
+    : t('BROADCAST.COMPOSER.LAUNCH_CONFIRM_OFFICIAL', {
+        eligible,
+        limit: estimate.meta_limit,
+        days: estimate.days,
+      });
+};
+
 // The dispatch reads what is persisted on the server, so firing without
 // saving used to send the PREVIOUS audience and message. Save first, then
 // confirm against the count of what was actually saved.
@@ -810,13 +830,7 @@ const confirmLaunch = () => {
       : t('BROADCAST.COMPOSER.LAUNCH_CONFIRM', {
           count: audienceNewCount.value,
         }),
-    t('BROADCAST.COMPOSER.LAUNCH_CONFIRM_SAFETY', {
-      eligible: preview.eligible_count ?? audienceNewCount.value,
-      perHour: estimate.per_hour,
-      start: estimate.window_start,
-      end: estimate.window_end,
-      days: estimate.days,
-    }),
+    launchPaceLine(preview.eligible_count ?? audienceNewCount.value, estimate),
   ];
   if (preview.cold_contacts_confirmed && preview.unconsented_count) {
     lines.push(
@@ -1833,6 +1847,7 @@ onBeforeUnmount(stopStatsRefresh);
         >
           <SafetySettings
             :model-value="form.throttle"
+            :official="form.mode === 'official'"
             @update:model-value="value => Object.assign(form.throttle, value)"
           />
         </ComposerStep>
