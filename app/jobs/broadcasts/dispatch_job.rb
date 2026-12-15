@@ -166,7 +166,7 @@ class Broadcasts::DispatchJob < ApplicationJob
   def official_room
     @official_room ||= begin
       limit = Broadcasts::MetaMessagingLimit.new(@broadcast.inbox).daily_limit
-      limit.nil? ? OFFICIAL_BATCH : limit - sent_on_waba_since(24.hours.ago)
+      limit.nil? ? OFFICIAL_BATCH : limit - Broadcasts::MetaMessagingLimit.reached(@broadcast.inbox)
     end
   end
 
@@ -175,13 +175,6 @@ class Broadcasts::DispatchJob < ApplicationJob
 
     wake_at(OFFICIAL_RETRY.from_now)
     true
-  end
-
-  def sent_on_waba_since(time)
-    waba = @broadcast.inbox.channel.provider_config['business_account_id']
-    channels = Channel::Whatsapp.where("provider_config ->> 'business_account_id' = ?", waba).select(:id)
-    inboxes = Inbox.where(channel_type: 'Channel::Whatsapp', channel_id: channels).select(:id)
-    BroadcastRecipient.joins(:broadcast).where(broadcasts: { inbox_id: inboxes }).where(sent_at: time..).distinct.count(:contact_id)
   end
 
   def schedule_next

@@ -382,7 +382,9 @@
       "PROTECTED": "Held by protection",
       "OPTED_OUT": "1 asked not to receive | {count} asked not to receive",
       "USAGE_TODAY": "Today per connection",
-      "USAGE": "{today}/{dailyCap} today · {hour}/{hourlyCap} last hour"
+      "USAGE": "{today}/{dailyCap} today · {hour}/{hourlyCap} last hour",
+      "USAGE_OFFICIAL": "{today}/{dailyCap} in 24h · Meta limit",
+      "USAGE_OFFICIAL_UNLIMITED": "{today} in 24h · no Meta limit"
     },
     "COLD": {
       "TITLE": "{count} contact in this audience never talked to the business | {count} contacts in this audience never talked to the business",

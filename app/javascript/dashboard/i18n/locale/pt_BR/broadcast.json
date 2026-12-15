@@ -382,7 +382,9 @@
       "PROTECTED": "Seguradas pela proteção",
       "OPTED_OUT": "1 pediu para não receber | {count} pediram para não receber",
       "USAGE_TODAY": "Hoje por conexão",
-      "USAGE": "{today}/{dailyCap} hoje · {hour}/{hourlyCap} na última hora"
+      "USAGE": "{today}/{dailyCap} hoje · {hour}/{hourlyCap} na última hora",
+      "USAGE_OFFICIAL": "{today}/{dailyCap} em 24h · limite da Meta",
+      "USAGE_OFFICIAL_UNLIMITED": "{today} em 24h · sem limite na Meta"
     },
     "COLD": {
       "TITLE": "{count} contato deste público nunca falou com o salão | {count} contatos deste público nunca falaram com o salão",
