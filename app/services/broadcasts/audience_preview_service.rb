@@ -62,12 +62,23 @@ class Broadcasts::AudiencePreviewService
 
   # Ritmo real: o menor entre o teto por hora e o que o intervalo médio deixa
   # sair; por dia, o menor entre o teto diário e as horas da janela.
+  # Na API oficial o ritmo é o limite da conta na Meta (nil = ilimitado).
   def estimate(count)
+    return official_estimate(count) if @broadcast.official?
+
     window = @broadcast.send_window
     average_delay = (@broadcast.delay_min + @broadcast.delay_max) / 2.0
     per_hour = [@broadcast.hourly_cap, (3600 / average_delay).floor].min.clamp(1, nil)
     per_day = [@broadcast.daily_cap, per_hour * (window.end_hour - window.start_hour)].min
     { per_hour: per_hour, per_day: per_day, days: count.positive? ? (count.to_f / per_day).ceil : 0,
       window_start: window.start_hour, window_end: window.end_hour, weekdays: window.weekdays }
+  end
+
+  def official_estimate(count)
+    return { official: true } if @broadcast.inbox.blank?
+
+    limit = Broadcasts::MetaMessagingLimit.new(@broadcast.inbox).daily_limit
+    days = limit ? (count.to_f / limit).ceil : 1
+    { official: true, meta_limit: limit, unlimited: limit.nil?, per_day: limit, days: count.zero? ? 0 : days }
   end
 end

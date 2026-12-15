@@ -47,6 +47,12 @@ class Broadcast < ApplicationRecord
     message['text']
   end
 
+  # Na API oficial quem limita o volume é a Meta, por conta (Broadcasts::MetaMessagingLimit):
+  # a cadência anti-bloqueio abaixo é do número não oficial e não vale aqui.
+  def official?
+    mode == 'official'
+  end
+
   def audience_filters
     audience || {}
   end
@@ -83,6 +89,8 @@ class Broadcast < ApplicationRecord
 
   # Cada contato recebe no horário em que costuma responder (dentro da janela).
   def smart_timing?
+    return false if official?
+
     ActiveModel::Type::Boolean.new.cast((throttle || {})['smart_timing']) || false
   end
 
