@@ -4,6 +4,7 @@ json.data do
     json.assigned_count @conversations_count[:assigned_count]
     json.unassigned_count @conversations_count[:unassigned_count]
     json.all_count @conversations_count[:all_count]
+    json.all_status_count @conversations_count[:all_status_count]
     json.waiting_count @conversations_count[:waiting_count]
     json.in_attendance_count @conversations_count[:in_attendance_count]
     json.awaiting_customer_count @conversations_count[:awaiting_customer_count]

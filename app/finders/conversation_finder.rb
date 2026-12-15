@@ -275,6 +275,9 @@ class ConversationFinder
       assigned_count: all_count - unassigned_count,
       unassigned_count: unassigned_count,
       all_count: all_count,
+      # UniverZAP: badge of Todos — every regular conversation, open or
+      # resolved, like the chat list of WhatsApp itself.
+      all_status_count: @conversations_before_status.regular.count,
       **resolution_counts,
       group_count: @conversations_before_status.groups.count,
       status_count: @conversations_before_status.status_broadcasts.count,
