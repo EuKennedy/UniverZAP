@@ -20,6 +20,7 @@ const emit = defineEmits(['selectView', 'selectChannel', 'toggle']);
 const { t } = useI18n();
 
 const ICONS = {
+  all: 'i-lucide-list',
   in_attendance: 'i-lucide-messages-square',
   waiting: 'i-lucide-hourglass',
   awaiting_customer: 'i-lucide-reply',
