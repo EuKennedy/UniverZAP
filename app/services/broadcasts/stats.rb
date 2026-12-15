@@ -55,13 +55,22 @@ class Broadcasts::Stats
 
   # Uso de hoje (no fuso do salão) e da última hora de cada conexão que já
   # disparou, contra os tetos padrão — os mesmos que o DispatchJob aplica.
+  # Conexão oficial não tem esses tetos: mostra as pessoas alcançadas nas
+  # últimas 24h contra o limite da conta na Meta (nil = ilimitado).
   def connections
     day_start = @now.in_time_zone(Broadcasts::SendWindow.default_for(@account).zone).beginning_of_day
     inbox_ids = @account.broadcasts.where.not(inbox_id: nil).distinct.pluck(:inbox_id)
     @account.inboxes.where(id: inbox_ids).order(:name).map do |inbox|
+      next official_usage(inbox) if inbox.channel.try(:provider) == 'whatsapp_cloud'
+
       { inbox_id: inbox.id, name: inbox.name, today: automated_on(inbox, day_start), last_hour: automated_on(inbox, 1.hour.ago(@now)),
         daily_cap: Broadcast::THROTTLE_DEFAULTS['daily_cap'], hourly_cap: Broadcast::THROTTLE_DEFAULTS['hourly_cap'] }
     end
+  end
+
+  def official_usage(inbox)
+    { inbox_id: inbox.id, name: inbox.name, official: true, today: Broadcasts::MetaMessagingLimit.reached(inbox, now: @now),
+      daily_cap: Broadcasts::MetaMessagingLimit.new(inbox).daily_limit }
   end
 
   def automated_on(inbox, since)

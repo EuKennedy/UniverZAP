@@ -87,6 +87,19 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
                                          'daily_cap' => 150, 'hourly_cap' => 30 }])
   end
 
+  it 'na conexão oficial o uso é de 24h contra o limite da conta na Meta' do
+    channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
+    broadcast.update!(inbox: channel.inbox, mode: 'official')
+    create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: 23.hours.ago)
+    create(:broadcast_recipient, broadcast: broadcast, contact: opted, status: :sent, sent_at: 25.hours.ago)
+    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 2_000))
+
+    get "#{base}/stats", headers: admin.create_new_auth_token
+
+    expect(response.parsed_body['connections']).to eq([{ 'inbox_id' => channel.inbox.id, 'name' => channel.inbox.name, 'official' => true,
+                                                          'today' => 1, 'daily_cap' => 2_000 }])
+  end
+
   it 'duplica em rascunho sem destinatários' do
     broadcast.update!(status: :completed, pause_reason: 'failures')
     create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: Time.current)

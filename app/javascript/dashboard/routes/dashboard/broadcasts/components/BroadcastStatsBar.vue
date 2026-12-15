@@ -72,6 +72,23 @@ const connections = computed(() => stats.value?.connections || []);
 
 const width = (used, cap) => widthClass(cap ? used / cap : 0);
 
+// Conexão oficial: pessoas nas últimas 24h contra o limite da conta na Meta.
+const usageText = connection => {
+  const { today, daily_cap: dailyCap } = connection;
+  if (!connection.official) {
+    return t('BROADCAST.STATS.USAGE', {
+      today,
+      dailyCap,
+      hour: connection.last_hour,
+      hourlyCap: connection.hourly_cap,
+    });
+  }
+  if (dailyCap === null) {
+    return t('BROADCAST.STATS.USAGE_OFFICIAL_UNLIMITED', { today });
+  }
+  return t('BROADCAST.STATS.USAGE_OFFICIAL', { today, dailyCap });
+};
+
 const load = async () => {
   try {
     const { data } = await BroadcastsAPI.stats();
@@ -148,14 +165,7 @@ onMounted(load);
           />
         </span>
         <span class="text-[11px] tabular-nums text-n-slate-11">
-          {{
-            t('BROADCAST.STATS.USAGE', {
-              today: connection.today,
-              dailyCap: connection.daily_cap,
-              hour: connection.last_hour,
-              hourlyCap: connection.hourly_cap,
-            })
-          }}
+          {{ usageText(connection) }}
         </span>
       </div>
     </div>

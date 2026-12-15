@@ -11,6 +11,15 @@ class Broadcasts::MetaMessagingLimit
   FALLBACK_TIER = 'TIER_250'.freeze
   CACHE_TTL = 1.hour
 
+  # Pessoas diferentes que receberam disparo nas últimas 24h por qualquer caixa
+  # da mesma WABA: o limite é do portfólio, não da caixa.
+  def self.reached(inbox, now: Time.current)
+    waba = inbox.channel.provider_config['business_account_id']
+    channels = Channel::Whatsapp.where("provider_config ->> 'business_account_id' = ?", waba).select(:id)
+    inboxes = Inbox.where(channel_type: 'Channel::Whatsapp', channel_id: channels).select(:id)
+    BroadcastRecipient.joins(:broadcast).where(broadcasts: { inbox_id: inboxes }).where(sent_at: 24.hours.ago(now)..).distinct.count(:contact_id)
+  end
+
   def initialize(inbox)
     @channel = inbox.channel
   end
