@@ -5,16 +5,16 @@ require 'rails_helper'
 RSpec.describe Broadcasts::MetaMessagingLimit do
   let(:account) { create(:account) }
   let(:channel) do
-    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false,
-                              provider_config: { 'api_key' => 'k', 'phone_number_id' => 'p', 'business_account_id' => 'waba-1' })
+    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
   end
-  let(:url) { %r{graph\.facebook\.com/v[\d.]+/waba-1} }
+  let(:waba) { channel.provider_config['business_account_id'] }
+  let(:url) { %r{graph\.facebook\.com/v[\d.]+/#{waba}\?} }
 
-  before { Rails.cache.delete('broadcasts:meta_messaging_limit:waba-1') }
+  before { Rails.cache.delete("broadcasts:meta_messaging_limit:#{waba}") }
 
   def reply(tier)
     stub_request(:get, url).to_return(status: 200, headers: { 'Content-Type' => 'application/json' },
-                                      body: { whatsapp_business_manager_messaging_limit: tier, id: 'waba-1' }.to_json)
+                                      body: { whatsapp_business_manager_messaging_limit: tier, id: waba }.to_json)
   end
 
   it 'usa o limite que a conta tem na Meta' do

@@ -139,8 +139,7 @@ RSpec.describe Broadcasts::DispatchJob do
 
   describe 'API oficial: só o limite da conta na Meta' do
     let(:channel) do
-      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false,
-                                provider_config: { 'api_key' => 'k', 'phone_number_id' => 'p', 'business_account_id' => 'waba-1' })
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
     end
     let(:inbox) { channel.inbox }
     let(:meta_limit) { 2_000 }
