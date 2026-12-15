@@ -213,8 +213,8 @@ const userPermissions = computed(() => {
 });
 
 const VIEW_COUNT_KEYS = {
-  // UniverZAP: Todos is every conversation, open or resolved.
-  [wootConstants.LIST_VIEW.ALL]: 'allStatusCount',
+  // UniverZAP: Todos is every conversation but the resolved ones.
+  [wootConstants.LIST_VIEW.ALL]: 'unresolvedCount',
   [wootConstants.LIST_VIEW.ME]: 'mineCount',
   [wootConstants.LIST_VIEW.WAITING]: 'waitingCount',
   [wootConstants.LIST_VIEW.AWAITING_CUSTOMER]: 'awaitingCustomerCount',
@@ -233,8 +233,8 @@ const scheduleStatus = computed(
 
 // Shown as KPI cards below the Todos/Grupos tabs, in addition to living in
 // the Todos dropdown — same state, just the day's triage at a glance instead
-// of a click deep. Todos and Minhas stay out: Todos is every conversation, not
-// a queue, and for a reception Minhas is usually the same number.
+// of a click deep. Todos and Minhas stay out: Todos is the whole chat list,
+// not a queue, and for a reception Minhas is usually the same number.
 const KPI_VIEWS = [
   wootConstants.LIST_VIEW.WAITING,
   wootConstants.LIST_VIEW.IN_ATTENDANCE,
@@ -263,7 +263,7 @@ const kpiItems = computed(() =>
   )
 );
 
-// The extra sidebar: Todos (every conversation, like WhatsApp), the queues in
+// The extra sidebar: Todos (the whole chat list, like WhatsApp), the queues in
 // triage order, then the kinds of chat that live in tabs of their own.
 const QUICK_NAV_VIEWS = [
   wootConstants.LIST_VIEW.ALL,
@@ -422,7 +422,8 @@ const RESOLVED_VIEWS = [
 ];
 
 // The views that own the conversation status: Resolvidas lists only the
-// resolved ones, Todos every status, like the chat list of WhatsApp.
+// resolved ones; Todos asks for every status (the bot's pending ones too) and
+// its attendance_state leaves the resolved out.
 function statusOfView(view) {
   if (view === wootConstants.LIST_VIEW.ALL) {
     return wootConstants.STATUS_TYPE.ALL;
@@ -446,6 +447,7 @@ const QUEUE_VIEWS = [
 // Views that travel as `attendance_state` so the backend narrows the list
 // (and the agenda strip) the same way the client does below.
 const ATTENDANCE_VIEWS = [
+  wootConstants.LIST_VIEW.ALL,
   wootConstants.LIST_VIEW.WAITING,
   wootConstants.LIST_VIEW.AWAITING_CUSTOMER,
   wootConstants.LIST_VIEW.IN_ATTENDANCE,
@@ -615,6 +617,7 @@ function filterByListKey(conversations) {
       return inQueue.filter(c => !isOurTurn(c));
     case wootConstants.LIST_VIEW.UNASSIGNED:
       return inQueue.filter(c => !c.meta?.assignee);
+    case wootConstants.LIST_VIEW.ALL:
     case wootConstants.LIST_VIEW.IN_ATTENDANCE:
       return inQueue;
     case wootConstants.LIST_VIEW.RESOLVED:
@@ -719,7 +722,7 @@ function setFiltersFromUISettings() {
     : wootConstants.LIST_VIEW.IN_ATTENDANCE;
   // Todos and Resolvidas are backed by status, not by the persisted status
   // filter: a restored Resolvidas view with status "open" would list nothing
-  // and spin, a restored Todos would hide every resolved conversation.
+  // and spin, a restored Todos would hide the bot's pending conversations.
   activeStatus.value =
     statusOfView(activeListView.value) ||
     status ||
@@ -1089,8 +1092,12 @@ function updateView(selectedView) {
 
 function onBasicFilterChange(value, type) {
   if (type === 'status') {
-    // Asking for what a queue never holds means leaving the queue.
-    if (QUEUE_VIEWS.includes(activeListView.value)) {
+    // Asking for what a queue (or Todos) never holds means leaving it.
+    if (
+      [...QUEUE_VIEWS, wootConstants.LIST_VIEW.ALL].includes(
+        activeListView.value
+      )
+    ) {
       if (value === wootConstants.STATUS_TYPE.RESOLVED) {
         updateView(wootConstants.LIST_VIEW.RESOLVED);
         return;

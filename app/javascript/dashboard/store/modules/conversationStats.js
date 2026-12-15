@@ -6,8 +6,8 @@ const state = {
   mineCount: 0,
   unAssignedCount: 0,
   allCount: 0,
-  // UniverZAP: Todos — open and resolved alike
-  allStatusCount: 0,
+  // UniverZAP: Todos — every conversation but the resolved ones
+  unresolvedCount: 0,
   // UniverZAP: the Aguardando / Em atendimento views of the Todos dropdown
   waitingCount: 0,
   inAttendanceCount: 0,
@@ -69,7 +69,7 @@ export const mutations = {
       mine_count: mineCount,
       unassigned_count: unAssignedCount,
       all_count: allCount,
-      all_status_count: allStatusCount,
+      unresolved_count: unresolvedCount,
       waiting_count: waitingCount,
       in_attendance_count: inAttendanceCount,
       awaiting_customer_count: awaitingCustomerCount,
@@ -83,7 +83,7 @@ export const mutations = {
     $state.mineCount = mineCount;
     $state.allCount = allCount;
     $state.unAssignedCount = unAssignedCount;
-    if (allStatusCount !== undefined) $state.allStatusCount = allStatusCount;
+    if (unresolvedCount !== undefined) $state.unresolvedCount = unresolvedCount;
     if (waitingCount !== undefined) $state.waitingCount = waitingCount;
     if (inAttendanceCount !== undefined)
       $state.inAttendanceCount = inAttendanceCount;

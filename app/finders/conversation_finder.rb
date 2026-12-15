@@ -176,7 +176,9 @@ class ConversationFinder
     case params[:attendance_state]
     when 'waiting' then @conversations = in_queue.waiting
     when 'awaiting_customer' then @conversations = in_queue.awaiting_customer
-    when 'in_attendance' then @conversations = in_queue
+    # Todos (all) asks for every status, so it also keeps the bot's pending
+    # conversations; Em atendimento travels with status=open.
+    when 'in_attendance', 'all' then @conversations = in_queue
     # UniverZAP: the two halves of the resolved list — Agendadas (customer
     # won, carries the vertical's scheduling status; see
     # Conversations::ScheduleService) and the plain Resolvidas without it.
@@ -275,9 +277,9 @@ class ConversationFinder
       assigned_count: all_count - unassigned_count,
       unassigned_count: unassigned_count,
       all_count: all_count,
-      # UniverZAP: badge of Todos — every regular conversation, open or
-      # resolved, like the chat list of WhatsApp itself.
-      all_status_count: @conversations_before_status.regular.count,
+      # UniverZAP: badge of Todos — every regular conversation still going
+      # on, the ones with the bot (pending) included.
+      unresolved_count: @conversations_before_status.regular.where.not(status: :resolved).count,
       **resolution_counts,
       group_count: @conversations_before_status.groups.count,
       status_count: @conversations_before_status.status_broadcasts.count,
