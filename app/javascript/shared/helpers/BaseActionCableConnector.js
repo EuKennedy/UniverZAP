@@ -29,7 +29,7 @@ class BaseActionCableConnector {
         received: this.onReceived,
         disconnected: () => {
           BaseActionCableConnector.isDisconnected = true;
-          this.onDisconnected();
+          this.onDisconnected(this.lastAliveAt());
           this.initReconnectTimer();
         },
       }
@@ -73,6 +73,12 @@ class BaseActionCableConnector {
       this.checkConnection();
     }, RECONNECT_INTERVAL);
   };
+
+  // When the socket last heard from the server (the server pings every 3s).
+  // `disconnected` only fires once the browser notices: after a laptop sleeps
+  // or a tab is frozen that can be many minutes later, and a resync counted
+  // from that moment skips everything that happened in between.
+  lastAliveAt = () => this.consumer.connection.monitor.pingedAt || Date.now();
 
   // eslint-disable-next-line class-methods-use-this
   onReconnect = () => {};

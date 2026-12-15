@@ -135,10 +135,10 @@ const actions = {
 
   syncActiveConversationMessages: async (
     { commit, state, dispatch },
-    { conversationId }
+    { conversationId, after }
   ) => {
     const { allConversations, syncConversationsMessages } = state;
-    const lastMessageId = syncConversationsMessages[conversationId];
+    const lastMessageId = after || syncConversationsMessages[conversationId];
     const selectedChat = allConversations.find(
       conversation => conversation.id === conversationId
     );
@@ -210,6 +210,19 @@ const actions = {
         commit(types.SET_CHAT_DATA_FETCHED, data.id);
       } catch (error) {
         // Ignore error
+      }
+    } else {
+      // Opened before: anything that arrived while the socket was down (sleep,
+      // network drop) never reached this copy. Pull what came after it, or the
+      // agent's reply stays invisible to whoever looks at the chat next.
+      const savedIds = data.messages
+        .map(message => message.id)
+        .filter(Number.isInteger);
+      if (savedIds.length) {
+        dispatch('syncActiveConversationMessages', {
+          conversationId: data.id,
+          after: Math.max(...savedIds),
+        });
       }
     }
   },
