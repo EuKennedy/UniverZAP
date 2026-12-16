@@ -64,6 +64,13 @@ RSpec.describe Broadcasts::RecipientSenderService do
 
       expect(recipient.conversation_id).to be_present
     end
+
+    # O relatorio le entregue, lida e falha no status dessa mensagem.
+    it 'liga o destinatario a mensagem, para o relatorio ver a entrega' do
+      send!
+
+      expect(recipient.message_id).to eq(inbox.messages.outgoing.last.id)
+    end
   end
 
   describe 'quando a Meta recusa' do
