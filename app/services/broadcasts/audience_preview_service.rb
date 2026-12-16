@@ -18,25 +18,31 @@ class Broadcasts::AudiencePreviewService
     resolver = Broadcasts::AudienceResolver.new(@broadcast)
     ids = resolver.contact_ids
     cold = resolver.missing_phone_numbers.length
-    already = @broadcast.broadcast_recipients.pluck(:contact_id)
-    fresh = ids - already
-    # Quem já está na fila de uma campanha pausada ou esperando a Meta também
-    # vai receber: sem isso a tela dizia "0 vão receber" com gente na fila.
-    pending = @broadcast.broadcast_recipients.status_pending.pluck(:contact_id)
+    fresh = ids - @broadcast.broadcast_recipients.pluck(:contact_id)
     blocked = Broadcasts::RecipientGuard.blocked_ids(@account, fresh, quiet_hours: @broadcast.quiet_hours)
-    eligible = fresh.length + cold - blocked.values.sum(&:length) + pending.length
+    eligible = eligible_count(fresh, cold, blocked)
 
     {
       count: ids.length + cold, new_count: fresh.length + cold, eligible_count: eligible,
       excluded: blocked.transform_values(&:length),
       unconsented_count: resolver.unconsented_contact_ids.length,
       cold_contacts_confirmed: @broadcast.cold_contacts_confirmed?,
-      sample: sample(fresh.presence || pending, blocked),
+      sample: sample(fresh.presence || queued, blocked),
       estimate: estimate(eligible)
     }
   end
 
   private
+
+  # Quem já está na fila de uma campanha pausada ou esperando a Meta também vai
+  # receber: sem isso a tela dizia "0 vão receber" com gente na fila.
+  def eligible_count(fresh, cold, blocked)
+    fresh.length + cold - blocked.values.sum(&:length) + queued.length
+  end
+
+  def queued
+    @queued ||= @broadcast.broadcast_recipients.status_pending.pluck(:contact_id)
+  end
 
   def sample(ids, blocked)
     contacts = @account.contacts.where(id: ids).order(:id).limit(SAMPLE_SIZE).to_a
