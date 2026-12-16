@@ -15,14 +15,19 @@
 #
 # API oficial (Meta): nada de janela, intervalo ou teto nosso. Sai em lotes
 # até o limite que a própria conta tem na Meta (pessoas por 24h, janela
-# móvel); bateu o limite, espera vagar e continua sozinho. A guarda por
-# destinatário e a pausa por falhas valem igual.
+# móvel); bateu o limite, espera vagar e continua sozinho. Cada lote sai em
+# paralelo. A guarda por destinatário e a pausa por falhas valem igual.
 class Broadcasts::DispatchJob < ApplicationJob
   queue_as :low
 
   OFFICIAL_BATCH = 50
   OFFICIAL_DELAY = 1.second
   OFFICIAL_RETRY = 10.minutes
+  # O que segurava o oficial não era a Meta (aceita dezenas por segundo), era
+  # gravar conversa e mensagem de cada envio, um por vez: ~1 por segundo. Cada
+  # thread usa a própria conexão do banco, e o pool do Sidekiq tem essas vagas a
+  # mais (config/database.yml).
+  OFFICIAL_THREADS = 5
 
   BREATHER_CHANCE = 12
   BREATHER = 300..600
@@ -142,6 +147,8 @@ class Broadcasts::DispatchJob < ApplicationJob
   end
 
   def send_batch
+    return send_official_batch if @broadcast.official?
+
     target = batch_target
     sent = 0
     @broadcast.broadcast_recipients.ready.includes(:contact).order(:id).limit(SCAN_LIMIT).each do |recipient|
@@ -153,6 +160,21 @@ class Broadcasts::DispatchJob < ApplicationJob
       Broadcasts::RecipientSenderService.new(recipient).perform
       sent += 1
     end
+  end
+
+  def send_official_batch
+    recipients = @broadcast.broadcast_recipients.ready.includes(:contact).order(:id).limit(batch_target).to_a
+    threads = recipients.in_groups(OFFICIAL_THREADS, false).reject(&:empty?).map do |group|
+      Thread.new { Rails.application.executor.wrap { group.each { |recipient| deliver_official(recipient) } } }
+    end
+    ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.each(&:join) }
+  end
+
+  def deliver_official(recipient)
+    reason = Broadcasts::RecipientGuard.new(contact: recipient.contact, quiet_hours: @broadcast.quiet_hours).skip_reason
+    return recipient.update!(status: :skipped, skip_reason: reason) if reason
+
+    Broadcasts::RecipientSenderService.new(recipient).perform
   end
 
   def batch_target
