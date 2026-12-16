@@ -161,6 +161,7 @@
       "TEMPLATE_TOKENS_HINT": "Insert in the focused field:",
       "TOKENS": {
         "NAME": "Name",
+        "WHATSAPP_NAME": "WhatsApp name",
         "PHONE": "Phone",
         "EMAIL": "Email"
       },

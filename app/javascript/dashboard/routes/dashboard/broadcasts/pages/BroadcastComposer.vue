@@ -43,6 +43,10 @@ const props = defineProps({
 // recipient gets a personalized value. Resolved per-contact on the backend.
 const CONTACT_TOKENS = [
   { token: '{contact.name}', label: 'BROADCAST.MESSAGE.TOKENS.NAME' },
+  {
+    token: '{contact.whatsapp_name}',
+    label: 'BROADCAST.MESSAGE.TOKENS.WHATSAPP_NAME',
+  },
   { token: '{contact.phone_number}', label: 'BROADCAST.MESSAGE.TOKENS.PHONE' },
   { token: '{contact.email}', label: 'BROADCAST.MESSAGE.TOKENS.EMAIL' },
 ];

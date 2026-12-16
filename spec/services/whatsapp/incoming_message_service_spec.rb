@@ -78,6 +78,16 @@ describe Whatsapp::IncomingMessageService do
         expect(contact_inbox.conversations.last.messages.last.content).to eq(params[:messages].first[:text][:body])
       end
 
+      it 'guarda o nome do perfil à parte sem trocar o nome salvo' do
+        contact = create(:contact, account: whatsapp_channel.account, name: 'Sojan da agenda', phone_number: "+#{wa_id}")
+        create(:contact_inbox, inbox: whatsapp_channel.inbox, contact: contact, source_id: wa_id)
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
+
+        expect(contact.reload.name).to eq('Sojan da agenda')
+        expect(contact.additional_attributes['whatsapp_name']).to eq('Sojan Jose')
+      end
+
       it 'will not create duplicate messages when same message is received' do
         described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
         expect(whatsapp_channel.inbox.messages.count).to eq(1)
