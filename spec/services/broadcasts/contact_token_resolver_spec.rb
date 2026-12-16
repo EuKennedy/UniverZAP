@@ -17,4 +17,11 @@ RSpec.describe Broadcasts::ContactTokenResolver do
   it 'sem perfil conhecido usa só o primeiro nome salvo' do
     expect(resolved['1']).to eq('Renata')
   end
+
+  it 'sem perfil conhecido usa a palavra depois do ponto, quando há' do
+    template['processed_params']['body']['1'] = '{contact.whatsapp_name.Profissional}'
+    contact.update!(additional_attributes: { 'whatsapp_name' => '🌸' })
+
+    expect(resolved['1']).to eq('Profissional')
+  end
 end

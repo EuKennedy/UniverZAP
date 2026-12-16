@@ -2,8 +2,9 @@
 # recipient gets their own copy. Deep-dupes first: without it one recipient's
 # resolved name would leak into the next.
 #
-# Supported: {contact.name}, {contact.whatsapp_name}, {contact.phone_number},
-# {contact.email} and {contact.attr.KEY} for custom attributes.
+# Supported: {contact.name}, {contact.whatsapp_name} (or
+# {contact.whatsapp_name.FALLBACK}), {contact.phone_number}, {contact.email}
+# and {contact.attr.KEY} for custom attributes.
 class Broadcasts::ContactTokenResolver
   TOKEN = /\{contact\.([a-z_]+)(?:\.([^}]+))?\}/
 
@@ -31,7 +32,7 @@ class Broadcasts::ContactTokenResolver
   def value_for(field, key)
     case field
     when 'name' then @contact.name.to_s
-    when 'whatsapp_name' then whatsapp_name
+    when 'whatsapp_name' then whatsapp_name(key)
     when 'phone', 'phone_number' then @contact.phone_number.to_s
     when 'email' then @contact.email.to_s
     when 'attr', 'custom' then (@contact.custom_attributes || {})[key].to_s
@@ -40,11 +41,13 @@ class Broadcasts::ContactTokenResolver
   end
 
   # Como a pessoa se chama no próprio WhatsApp (o nome do perfil), não o nome
-  # salvo na agenda do salão, que costuma vir com apelido interno ("Renata Aln
-  # Liso 9"). Sem perfil conhecido, fica só o primeiro nome salvo.
-  def whatsapp_name
+  # salvo na agenda, que costuma vir com apelido interno ("Renata Aln Liso 9").
+  # Sem perfil conhecido, vale a palavra depois do ponto
+  # ({contact.whatsapp_name.Profissional}) ou, sem ela, o primeiro nome salvo.
+  def whatsapp_name(fallback)
     profile = readable((@contact.additional_attributes || {})['whatsapp_name'])
-    return profile if profile.present?
+    return profile if profile.match?(/\p{L}/)
+    return fallback if fallback.present?
 
     readable(@contact.name).split.first.to_s.capitalize
   end
