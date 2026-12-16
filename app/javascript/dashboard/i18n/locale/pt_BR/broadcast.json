@@ -161,6 +161,7 @@
       "TEMPLATE_TOKENS_HINT": "Inserir no campo selecionado:",
       "TOKENS": {
         "NAME": "Nome",
+        "WHATSAPP_NAME": "Nome no WhatsApp",
         "PHONE": "Telefone",
         "EMAIL": "Email"
       },

@@ -238,12 +238,23 @@ class Whatsapp::IncomingMessageBaseService
   def update_contact_with_profile_name(contact_params)
     profile_name = contact_params.dig(:profile, :name)
     return if profile_name.blank?
+
+    remember_whatsapp_name(profile_name)
     return if @contact.name == profile_name
 
     # Only update if current name exactly matches the phone number or formatted phone number
     return unless contact_name_matches_phone_number?
 
     @contact.update!(name: profile_name)
+  end
+
+  # O nome do perfil fica guardado à parte: o `name` o atendente troca pelo da
+  # agenda. É o que o disparo usa em {contact.whatsapp_name}.
+  def remember_whatsapp_name(profile_name)
+    attributes = @contact.additional_attributes || {}
+    return if attributes['whatsapp_name'] == profile_name
+
+    @contact.update!(additional_attributes: attributes.merge('whatsapp_name' => profile_name))
   end
 
   def contact_name_matches_phone_number?
