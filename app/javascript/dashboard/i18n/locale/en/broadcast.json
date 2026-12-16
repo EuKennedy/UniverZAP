@@ -5,7 +5,8 @@
       "SCHEDULED": "Scheduled",
       "RUNNING": "Running",
       "PAUSED": "Paused",
-      "COMPLETED": "Completed"
+      "COMPLETED": "Completed",
+      "WAITING_META": "Waiting for Meta"
     },
     "MODE": {
       "WAHA": {
@@ -64,7 +65,8 @@
       "DUPLICATED": "Copy created as draft",
       "DUPLICATE_ERROR": "Could not duplicate the campaign",
       "SHOWING": "Showing {start}–{end} of {total}",
-      "PER_PAGE": "Per page"
+      "PER_PAGE": "Per page",
+      "RESUMES_AT": "Resumes {time}"
     },
     "COMPOSER": {
       "TITLE": "Campaign",
@@ -248,7 +250,12 @@
       "SEARCH": "Search name or phone…",
       "EXPORT": "Download CSV",
       "EXPORT_ERROR": "Could not download the report",
-      "NO_MATCH": "No recipient for this filter"
+      "NO_MATCH": "No recipient for this filter",
+      "WAITING_META": "Meta's 24h limit is full. The broadcast resumes on its own from {time}.",
+      "EDIT": "View setup",
+      "ERRORS": {
+        "UNDELIVERABLE": "Number not on WhatsApp or unable to receive"
+      }
     },
     "TABS": {
       "BROADCASTS": "Broadcasts",
@@ -385,7 +392,13 @@
       "USAGE_TODAY": "Today per connection",
       "USAGE": "{today}/{dailyCap} today · {hour}/{hourlyCap} last hour",
       "USAGE_OFFICIAL": "{today}/{dailyCap} in 24h · Meta limit",
-      "USAGE_OFFICIAL_UNLIMITED": "{today} in 24h · no Meta limit"
+      "USAGE_OFFICIAL_UNLIMITED": "{today} in 24h · no Meta limit",
+      "QUALITY": {
+        "GREEN": "High quality",
+        "YELLOW": "Medium quality",
+        "RED": "Low quality",
+        "HINT": "The number's rating at Meta. Meta only raises the limit with high quality."
+      }
     },
     "COLD": {
       "TITLE": "{count} contact in this audience never talked to the business | {count} contacts in this audience never talked to the business",

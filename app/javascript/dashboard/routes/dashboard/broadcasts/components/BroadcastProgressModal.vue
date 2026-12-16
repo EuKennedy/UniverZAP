@@ -15,11 +15,13 @@ import { REPORT_FILTERS, funnelOf, widthClass } from '../helpers/broadcastList';
 const props = defineProps({
   broadcastId: { type: Number, required: true },
   open: { type: Boolean, default: false },
+  // Aberto pela lista: oferece ir para a configuração da campanha.
+  canEdit: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'edit']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStore();
 
 const POLL_INTERVAL = 3000;
@@ -28,6 +30,7 @@ const SEARCH_DEBOUNCE = 300;
 const status = ref('running');
 const counts = ref({});
 const pauseReason = ref(null);
+const resumesAt = ref(null);
 const recipients = ref([]);
 const filter = ref('all');
 const query = ref('');
@@ -41,16 +44,20 @@ let searchTimer = null;
 const isRunning = computed(() => status.value === 'running');
 const isPaused = computed(() => status.value === 'paused');
 const isCompleted = computed(() => status.value === 'completed');
+// Oficial com o limite de 24h da Meta cheio: não é erro, volta sozinho.
+const isWaiting = computed(() => isRunning.value && Boolean(resumesAt.value));
 
 const statusTone = computed(() => {
   if (isPaused.value) return 'text-n-ruby-11 bg-n-ruby-3';
   if (isCompleted.value) return 'text-n-slate-11 bg-n-alpha-2';
+  if (isWaiting.value) return 'text-n-amber-11 bg-n-amber-3';
   return 'text-n-teal-11 bg-n-teal-3';
 });
 
 const statusLabel = computed(() => {
   if (isPaused.value) return t('BROADCAST.PROGRESS.STATUS_PAUSED');
   if (isCompleted.value) return t('BROADCAST.PROGRESS.STATUS_COMPLETED');
+  if (isWaiting.value) return t('BROADCAST.STATUS.WAITING_META');
   return t('BROADCAST.PROGRESS.STATUS_RUNNING');
 });
 
@@ -91,6 +98,7 @@ const fetchRecipients = async () => {
     });
     status.value = data.status || 'running';
     pauseReason.value = data.pause_reason;
+    resumesAt.value = data.resumes_at;
     counts.value = data.counts || {};
     recipients.value = data.recipients || [];
     if (status.value !== 'running') stopPolling();
@@ -197,13 +205,19 @@ const resultLabel = recipient => {
 
 const formatTime = seconds => {
   if (!seconds) return '';
-  return new Date(seconds * 1000).toLocaleString([], {
+  return new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  });
+  }).format(new Date(seconds * 1000));
 };
+
+// Erro da Meta mais comum em lista fria, em português de gente.
+const errorLabel = error =>
+  error.includes('131026')
+    ? t('BROADCAST.PROGRESS.ERRORS.UNDELIVERABLE')
+    : error;
 
 watch(
   () => props.open,
@@ -335,6 +349,18 @@ onBeforeUnmount(() => {
           </div>
 
           <p
+            v-if="isWaiting"
+            class="m-0 px-3 py-2 rounded-lg text-xs bg-n-amber-3 text-n-amber-11"
+            data-testid="report-waiting"
+          >
+            {{
+              t('BROADCAST.PROGRESS.WAITING_META', {
+                time: formatTime(resumesAt),
+              })
+            }}
+          </p>
+
+          <p
             v-if="isPaused && pauseReason === 'failures'"
             class="m-0 px-3 py-2 rounded-lg text-xs bg-n-ruby-3 text-n-ruby-11"
           >
@@ -440,7 +466,7 @@ onBeforeUnmount(() => {
                   v-if="recipient.error"
                   class="m-0 text-[11px] break-words text-n-ruby-11"
                 >
-                  {{ recipient.error }}
+                  {{ errorLabel(recipient.error) }}
                 </p>
               </div>
             </li>
@@ -463,6 +489,15 @@ onBeforeUnmount(() => {
         <footer
           class="flex items-center justify-end gap-2 px-6 py-4 border-t border-n-weak shrink-0"
         >
+          <Button
+            v-if="canEdit"
+            variant="ghost"
+            color="slate"
+            icon="i-lucide-settings-2"
+            :label="t('BROADCAST.PROGRESS.EDIT')"
+            class="me-auto"
+            @click="emit('edit')"
+          />
           <Button
             v-if="isRunning"
             color="ruby"

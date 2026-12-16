@@ -98,6 +98,7 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
     render json: {
       status: @broadcast.status,
       pause_reason: @broadcast.pause_reason,
+      resumes_at: @broadcast.resumes_at&.to_i,
       counts: recipient_counts,
       recipients: list.map { |recipient| recipient_payload(recipient) }
     }
@@ -153,8 +154,14 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
       replied_at: recipient.replied_at&.to_i,
       send_after: recipient.send_after&.to_i,
       skip_reason: recipient.skip_reason,
-      error: recipient.error
+      error: recipient_error(recipient)
     }
+  end
+
+  # Falha na hora do envio fica no destinatário; a que a Meta devolve depois
+  # (número sem WhatsApp, etc.) fica na mensagem.
+  def recipient_error(recipient)
+    recipient.error || recipient.message&.content_attributes&.dig('external_error')
   end
 
   def refresh_templates?(channel)
