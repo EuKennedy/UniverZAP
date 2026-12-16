@@ -161,8 +161,11 @@ RSpec.describe Broadcasts::DispatchJob do
 
     it 'manda primeiro para quem já conversou com o salão' do
       stub_const('Broadcasts::DispatchJob::OFFICIAL_BATCH', 1)
-      conversation = create(:conversation, account: account, inbox: inbox, contact: contacts.last)
-      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+      # Conversa antiga: recente, a guarda pularia o contato por estar em atendimento.
+      travel_to(zone.parse('2026-10-01 10:00')) do
+        conversation = create(:conversation, account: account, inbox: inbox, contact: contacts.last)
+        create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+      end
 
       run_at(zone.parse('2026-10-20 10:00'))
 
