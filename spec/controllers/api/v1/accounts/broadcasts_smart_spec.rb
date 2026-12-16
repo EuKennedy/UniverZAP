@@ -75,6 +75,16 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
                                                   'failed_count' => 0, 'pending_count' => 0)
   end
 
+  it 'conta como falha no cartão o envio que a Meta recusou depois' do
+    conversation = create(:conversation, account: account, inbox: inbox, contact: quiet)
+    refused = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, status: :failed)
+    create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: Time.current, message: refused)
+
+    get base, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body.first).to include('sent_count' => 1, 'failed_count' => 1)
+  end
+
   it 'mostra os números do topo e o uso de hoje da conexão' do
     create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: Time.current, replied_at: Time.current)
     create(:scheduled_message, conversation: create(:conversation, account: account, inbox: inbox))

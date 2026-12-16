@@ -43,14 +43,16 @@ class Broadcasts::RecipientSenderService
     # Past this line the customer HAS the message. A timeline write that blows
     # up must not rewrite that into `failed`: losing the thread is a far smaller
     # problem than a report that tells the operator to send it all again.
-    conversation = record_delivery(external_id)
-    @recipient.update!(status: :sent, sent_at: Time.current, conversation_id: conversation&.display_id)
+    #
+    # `message_id` is what ties the recipient to Meta's delivered/read/failed
+    # acks: without it the report showed zero delivered on every official send.
+    conversation, message = record_delivery(external_id)
+    @recipient.update!(status: :sent, sent_at: Time.current, conversation_id: conversation&.display_id, message_id: message&.id)
   end
 
   def record_delivery(external_id)
     conversation = find_or_create_conversation
-    record_official_message(conversation, external_id)
-    conversation
+    [conversation, record_official_message(conversation, external_id)]
   rescue StandardError => e
     Rails.logger.error("[Broadcast send] timeline recipient=#{@recipient.id} #{e.message}")
     nil
