@@ -102,8 +102,8 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
     broadcast.update!(inbox: channel.inbox, mode: 'official')
     create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: 23.hours.ago)
     create(:broadcast_recipient, broadcast: broadcast, contact: opted, status: :sent, sent_at: 25.hours.ago)
-    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 2_000,
-                                                                                                                         quality: 'YELLOW'))
+    limit = instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 2_000, quality: 'YELLOW')
+    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(limit)
 
     get "#{base}/stats", headers: admin.create_new_auth_token
 
