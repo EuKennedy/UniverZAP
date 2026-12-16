@@ -49,6 +49,8 @@ class ConversationFinder
     filter_by_conversation_type if params[:conversation_type]
     filter_by_attendance_state
     filter_by_assignee_type
+    filter_by_assignee_id
+    filter_by_unread
     filter_by_created_on
 
     { conversations: conversations, count: counts }
@@ -151,6 +153,24 @@ class ConversationFinder
       @conversations = @conversations.assigned
     end
     @conversations
+  end
+
+  # UniverZAP: "Mostrar todos" of the simple list narrowed to one agent.
+  def filter_by_assignee_id
+    return if params[:assignee_id].blank?
+
+    @conversations = @conversations.where(assignee_id: params[:assignee_id])
+  end
+
+  # UniverZAP: "Apenas não lidos" — a message from the contact nobody has seen
+  # yet, the same rule as the unread badge of the card.
+  def filter_by_unread
+    return unless ActiveModel::Type::Boolean.new.cast(params[:unread])
+
+    @conversations = @conversations.where(
+      'EXISTS (SELECT 1 FROM messages WHERE messages.conversation_id = conversations.id AND messages.message_type = 0 ' \
+      "AND messages.created_at > COALESCE(conversations.agent_last_seen_at, 'epoch'))"
+    )
   end
 
   def filter_by_conversation_type

@@ -18,9 +18,13 @@ class ConversationApi extends ApiClient {
     updatedWithin,
     attendanceState,
     createdOn,
+    assigneeId,
+    unread,
   }) {
     return axios.get(this.url, {
       params: {
+        assignee_id: assigneeId,
+        unread,
         created_on: createdOn,
         timezone: createdOn
           ? Intl.DateTimeFormat().resolvedOptions().timeZone
