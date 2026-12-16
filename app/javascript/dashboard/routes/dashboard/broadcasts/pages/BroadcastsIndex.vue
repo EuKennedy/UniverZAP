@@ -543,7 +543,15 @@ const controlClass =
             </span>
           </div>
 
-          <div class="flex flex-col gap-1.5">
+          <p
+            v-if="broadcast.status === 'draft'"
+            class="flex items-center gap-1.5 m-0 text-xs font-medium text-n-teal-11"
+          >
+            {{ t('BROADCAST.LIST.CONTINUE_SETUP') }}
+            <span class="i-lucide-arrow-right size-3.5" />
+          </p>
+
+          <div v-else class="flex flex-col gap-1.5">
             <div
               class="flex items-center justify-between text-[11px] text-n-slate-11"
             >
@@ -565,7 +573,10 @@ const controlClass =
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 text-center">
+          <div
+            v-if="broadcast.status !== 'draft'"
+            class="grid grid-cols-3 gap-2 text-center"
+          >
             <div class="flex flex-col py-1.5 rounded-lg bg-n-alpha-1">
               <span class="text-sm font-semibold tabular-nums text-n-slate-12">
                 {{ replyLabel(broadcast) }}
@@ -617,7 +628,7 @@ const controlClass =
             <Button
               v-tooltip.top="t('BROADCAST.LIST.DELETE')"
               variant="ghost"
-              color="ruby"
+              color="slate"
               size="sm"
               icon="i-lucide-trash-2"
               @click="removeBroadcast(broadcast)"

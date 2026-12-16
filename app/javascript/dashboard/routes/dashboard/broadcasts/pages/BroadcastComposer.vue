@@ -592,6 +592,29 @@ const templatePreview = computed(() => {
   return replaceTemplateVariables(text, templateVars.value || {});
 });
 
+// A prévia em balão mostra cada variável de contato como etiqueta legível
+// ("Nome no WhatsApp ou “Profissional”") em vez do código cru.
+const CONTACT_TOKEN = /(\{contact\.[a-z_]+(?:\.[^}]+)?\})/;
+const tokenLabel = raw => {
+  const [, field, fallback] =
+    raw.match(/^\{contact\.([a-z_]+)(?:\.([^}]+))?\}$/) || [];
+  const known = CONTACT_TOKENS.find(tk => tk.token === `{contact.${field}}`);
+  const label = known ? t(known.label) : field;
+  return fallback
+    ? t('BROADCAST.MESSAGE.TOKEN_FALLBACK', { label, fallback })
+    : label;
+};
+const previewSegments = computed(() =>
+  templatePreview.value
+    .split(CONTACT_TOKEN)
+    .filter(Boolean)
+    .map(part =>
+      CONTACT_TOKEN.test(part)
+        ? { token: true, text: tokenLabel(part) }
+        : { token: false, text: part }
+    )
+);
+
 // Variable label shown beside each body input, e.g. "{{1}}". Built in JS so
 // the literal braces never confuse the Vue template parser.
 const varLabel = key => `{{${key}}}`;
@@ -1263,13 +1286,25 @@ onBeforeUnmount(stopStatsRefresh);
 
             <div
               v-if="templatePreview"
-              class="flex flex-col gap-1 p-3 rounded-lg bg-n-alpha-1 border border-n-weak"
+              class="flex flex-col gap-2 p-4 rounded-xl bg-n-alpha-1 border border-n-weak"
             >
               <span class="text-[11px] font-medium text-n-slate-10">
                 {{ t('BROADCAST.MESSAGE.TEMPLATE_PREVIEW') }}
               </span>
-              <p class="text-xs text-n-slate-12 m-0 whitespace-pre-line">
-                {{ templatePreview }}
+              <p
+                class="self-start max-w-md px-3.5 py-2.5 m-0 text-sm leading-relaxed whitespace-pre-line rounded-2xl rounded-tl-sm shadow-sm bg-n-solid-3 text-n-slate-12"
+                data-testid="template-preview-bubble"
+              >
+                <template
+                  v-for="(segment, index) in previewSegments"
+                  :key="index"
+                >
+                  <span
+                    v-if="segment.token"
+                    class="px-1.5 py-px rounded-md bg-n-teal-3 text-n-teal-11 text-xs font-medium"
+                    >{{ segment.text }}</span
+                  ><template v-else>{{ segment.text }}</template>
+                </template>
               </p>
             </div>
 
@@ -2020,7 +2055,8 @@ onBeforeUnmount(stopStatsRefresh);
           <Button
             v-if="isRunning"
             class="w-full"
-            color="ruby"
+            variant="outline"
+            color="slate"
             icon="i-lucide-pause"
             :label="t('BROADCAST.COMPOSER.PAUSE')"
             @click="pause"

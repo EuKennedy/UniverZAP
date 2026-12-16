@@ -500,7 +500,8 @@ onBeforeUnmount(() => {
           />
           <Button
             v-if="isRunning"
-            color="ruby"
+            variant="outline"
+            color="slate"
             icon="i-lucide-pause"
             :label="t('BROADCAST.PROGRESS.PAUSE')"
             :is-loading="isPausing"
