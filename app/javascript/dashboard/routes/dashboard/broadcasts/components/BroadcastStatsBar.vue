@@ -72,6 +72,22 @@ const connections = computed(() => stats.value?.connections || []);
 
 const width = (used, cap) => widthClass(cap ? used / cap : 0);
 
+// Na oficial, limite cheio é espera (volta sozinho), não perigo: âmbar.
+const barTone = connection => {
+  if (!connection.official) {
+    return usageTone(connection.today, connection.daily_cap);
+  }
+  const full = connection.daily_cap && connection.today >= connection.daily_cap;
+  return full ? 'bg-n-amber-9' : 'bg-n-teal-9';
+};
+
+// Nota do número na Meta: só com nota alta ela sobe o limite.
+const QUALITY_TONE = {
+  GREEN: 'bg-n-teal-9',
+  YELLOW: 'bg-n-amber-9',
+  RED: 'bg-n-ruby-9',
+};
+
 // Conexão oficial: pessoas nas últimas 24h contra o limite da conta na Meta.
 const usageText = connection => {
   const { today, daily_cap: dailyCap } = connection;
@@ -159,13 +175,25 @@ onMounted(load);
           <span
             class="block h-full rounded-full"
             :class="[
-              usageTone(connection.today, connection.daily_cap),
+              barTone(connection),
               width(connection.today, connection.daily_cap),
             ]"
           />
         </span>
         <span class="text-[11px] tabular-nums text-n-slate-11">
           {{ usageText(connection) }}
+        </span>
+        <span
+          v-if="QUALITY_TONE[connection.quality]"
+          class="flex gap-1.5 items-center text-[11px] text-n-slate-11"
+          :title="t('BROADCAST.STATS.QUALITY.HINT')"
+          data-testid="connection-quality"
+        >
+          <span
+            class="rounded-full size-2"
+            :class="QUALITY_TONE[connection.quality]"
+          />
+          {{ t(`BROADCAST.STATS.QUALITY.${connection.quality}`) }}
         </span>
       </div>
     </div>

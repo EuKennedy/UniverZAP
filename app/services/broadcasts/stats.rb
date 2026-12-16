@@ -68,9 +68,11 @@ class Broadcasts::Stats
     end
   end
 
+  # A nota do número vai junto: é ela que decide se a Meta sobe o limite.
   def official_usage(inbox)
+    limit = Broadcasts::MetaMessagingLimit.new(inbox)
     { inbox_id: inbox.id, name: inbox.name, official: true, today: Broadcasts::MetaMessagingLimit.reached(inbox, now: @now),
-      daily_cap: Broadcasts::MetaMessagingLimit.new(inbox).daily_limit }
+      daily_cap: limit.daily_limit, quality: limit.quality }
   end
 
   def automated_on(inbox, since)

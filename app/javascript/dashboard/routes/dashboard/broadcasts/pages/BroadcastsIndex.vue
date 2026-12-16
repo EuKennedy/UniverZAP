@@ -13,6 +13,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import SequencesPanel from '../components/SequencesPanel.vue';
 import BroadcastStatsBar from '../components/BroadcastStatsBar.vue';
+import BroadcastProgressModal from '../components/BroadcastProgressModal.vue';
 import {
   COLUMNS,
   PAGE_SIZES,
@@ -66,6 +67,7 @@ const statsKey = ref(0);
 const stats = ref(null);
 
 const isCreating = ref(false);
+const reportId = ref(null);
 const newName = ref('');
 
 watch([view, visibleColumns, pageSize], () => {
@@ -121,8 +123,12 @@ const toggleColumn = key => {
     : [...visibleColumns.value, key];
 };
 
+// Oficial esperando o limite de 24h da Meta vagar: não é erro, volta sozinho.
+const statusKeyOf = item => (item.resumes_at ? 'waiting_meta' : item.status);
+
 const statusTone = value =>
   ({
+    waiting_meta: 'text-n-amber-11 bg-n-amber-3',
     running: 'text-n-teal-11 bg-n-teal-3',
     scheduled: 'text-n-blue-11 bg-n-blue-3',
     draft: 'text-n-amber-11 bg-n-amber-3',
@@ -135,6 +141,14 @@ const formatDate = seconds =>
     day: '2-digit',
     month: '2-digit',
     year: '2-digit',
+  }).format(new Date(seconds * 1000));
+
+const formatResume = seconds =>
+  new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date(seconds * 1000));
 
 const progressWidth = item => widthClass(progressOf(item) / 100);
@@ -162,6 +176,26 @@ const openComposer = broadcast => {
   router.push(
     accountScopedRoute('broadcasts_show', { broadcastId: broadcast.id })
   );
+};
+
+// Campanha que já saiu abre o resultado; rascunho e agendada abrem a edição.
+const openBroadcast = broadcast => {
+  if (['draft', 'scheduled'].includes(broadcast.status)) {
+    openComposer(broadcast);
+    return;
+  }
+  reportId.value = broadcast.id;
+};
+
+const closeReport = () => {
+  reportId.value = null;
+  refresh();
+};
+
+const editFromReport = () => {
+  const id = reportId.value;
+  reportId.value = null;
+  openComposer({ id });
 };
 
 const startCreate = () => {
@@ -476,7 +510,7 @@ const controlClass =
           :key="broadcast.id"
           class="flex flex-col gap-3 p-5 rounded-2xl border transition-all cursor-pointer group bg-n-solid-1 border-n-weak hover:border-n-teal-7 hover:shadow-lg"
           data-testid="broadcast-card"
-          @click="openComposer(broadcast)"
+          @click="openBroadcast(broadcast)"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="flex flex-col min-w-0 gap-1">
@@ -488,12 +522,24 @@ const controlClass =
                   inboxName(broadcast.inbox_id) || t('BROADCAST.LIST.NO_INBOX')
                 }}
               </span>
+              <span
+                v-if="broadcast.resumes_at"
+                class="text-[11px] text-n-amber-11"
+              >
+                {{
+                  t('BROADCAST.LIST.RESUMES_AT', {
+                    time: formatResume(broadcast.resumes_at),
+                  })
+                }}
+              </span>
             </div>
             <span
               class="px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0"
-              :class="statusTone(broadcast.status)"
+              :class="statusTone(statusKeyOf(broadcast))"
             >
-              {{ t(`BROADCAST.STATUS.${broadcast.status.toUpperCase()}`) }}
+              {{
+                t(`BROADCAST.STATUS.${statusKeyOf(broadcast).toUpperCase()}`)
+              }}
             </span>
           </div>
 
@@ -606,7 +652,7 @@ const controlClass =
               :key="broadcast.id"
               class="border-b cursor-pointer last:border-b-0 border-n-weak hover:bg-n-alpha-1"
               data-testid="broadcast-row"
-              @click="openComposer(broadcast)"
+              @click="openBroadcast(broadcast)"
             >
               <td class="px-4 py-2.5 font-medium text-n-slate-12">
                 {{ broadcast.name }}
@@ -614,9 +660,13 @@ const controlClass =
               <td v-if="isColumnVisible('status')" class="px-3 py-2.5">
                 <span
                   class="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                  :class="statusTone(broadcast.status)"
+                  :class="statusTone(statusKeyOf(broadcast))"
                 >
-                  {{ t(`BROADCAST.STATUS.${broadcast.status.toUpperCase()}`) }}
+                  {{
+                    t(
+                      `BROADCAST.STATUS.${statusKeyOf(broadcast).toUpperCase()}`
+                    )
+                  }}
                 </span>
               </td>
               <td
@@ -744,5 +794,13 @@ const controlClass =
         </label>
       </div>
     </div>
+    <BroadcastProgressModal
+      v-if="reportId"
+      :broadcast-id="reportId"
+      open
+      can-edit
+      @close="closeReport"
+      @edit="editFromReport"
+    />
   </div>
 </template>

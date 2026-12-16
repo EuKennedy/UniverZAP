@@ -5,7 +5,8 @@
       "SCHEDULED": "Agendada",
       "RUNNING": "Em andamento",
       "PAUSED": "Pausada",
-      "COMPLETED": "Concluída"
+      "COMPLETED": "Concluída",
+      "WAITING_META": "Aguardando Meta"
     },
     "MODE": {
       "WAHA": {
@@ -64,7 +65,8 @@
       "DUPLICATED": "Cópia criada em rascunho",
       "DUPLICATE_ERROR": "Não foi possível duplicar a campanha",
       "SHOWING": "Mostrando {start}–{end} de {total}",
-      "PER_PAGE": "Por página"
+      "PER_PAGE": "Por página",
+      "RESUMES_AT": "Volta {time}"
     },
     "COMPOSER": {
       "TITLE": "Campanha",
@@ -248,7 +250,12 @@
       "SEARCH": "Buscar nome ou telefone…",
       "EXPORT": "Baixar CSV",
       "EXPORT_ERROR": "Não foi possível baixar o relatório",
-      "NO_MATCH": "Nenhum destinatário neste filtro"
+      "NO_MATCH": "Nenhum destinatário neste filtro",
+      "WAITING_META": "O limite de 24h da Meta está cheio. O disparo continua sozinho a partir de {time}.",
+      "EDIT": "Ver configuração",
+      "ERRORS": {
+        "UNDELIVERABLE": "Número sem WhatsApp ou que não pode receber"
+      }
     },
     "TABS": {
       "BROADCASTS": "Disparos",
@@ -385,7 +392,13 @@
       "USAGE_TODAY": "Hoje por conexão",
       "USAGE": "{today}/{dailyCap} hoje · {hour}/{hourlyCap} na última hora",
       "USAGE_OFFICIAL": "{today}/{dailyCap} em 24h · limite da Meta",
-      "USAGE_OFFICIAL_UNLIMITED": "{today} em 24h · sem limite na Meta"
+      "USAGE_OFFICIAL_UNLIMITED": "{today} em 24h · sem limite na Meta",
+      "QUALITY": {
+        "GREEN": "Qualidade alta",
+        "YELLOW": "Qualidade média",
+        "RED": "Qualidade baixa",
+        "HINT": "Nota do número na Meta. Ela só aumenta o limite com qualidade alta."
+      }
     },
     "COLD": {
       "TITLE": "{count} contato deste público nunca falou com o salão | {count} contatos deste público nunca falaram com o salão",

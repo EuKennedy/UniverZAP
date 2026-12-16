@@ -102,11 +102,13 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
     broadcast.update!(inbox: channel.inbox, mode: 'official')
     create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: 23.hours.ago)
     create(:broadcast_recipient, broadcast: broadcast, contact: opted, status: :sent, sent_at: 25.hours.ago)
-    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 2_000))
+    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 2_000,
+                                                                                                                         quality: 'YELLOW'))
 
     get "#{base}/stats", headers: admin.create_new_auth_token
 
-    expected = { 'inbox_id' => channel.inbox.id, 'name' => channel.inbox.name, 'official' => true, 'today' => 1, 'daily_cap' => 2_000 }
+    expected = { 'inbox_id' => channel.inbox.id, 'name' => channel.inbox.name, 'official' => true, 'today' => 1, 'daily_cap' => 2_000,
+                 'quality' => 'YELLOW' }
     expect(response.parsed_body['connections']).to eq([expected])
   end
 

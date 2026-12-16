@@ -53,6 +53,13 @@ class Broadcast < ApplicationRecord
     mode == 'official'
   end
 
+  # Disparo oficial parado à espera do limite da Meta: a hora em que ele volta.
+  def resumes_at
+    return unless official? && status_running? && broadcast_recipients.status_pending.exists?
+
+    Broadcasts::MetaMessagingLimit.resumes_at(inbox)
+  end
+
   def audience_filters
     audience || {}
   end
