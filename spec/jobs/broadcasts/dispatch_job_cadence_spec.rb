@@ -159,6 +159,16 @@ RSpec.describe Broadcasts::DispatchJob do
       expect(broadcast.reload).to be_status_completed
     end
 
+    it 'manda primeiro para quem já conversou com o salão' do
+      stub_const('Broadcasts::DispatchJob::OFFICIAL_BATCH', 1)
+      conversation = create(:conversation, account: account, inbox: inbox, contact: contacts.last)
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+
+      run_at(zone.parse('2026-10-20 10:00'))
+
+      expect(broadcast.broadcast_recipients.status_sent.pluck(:contact_id)).to eq([contacts.last.id])
+    end
+
     context 'when the account limit is used up by the same WABA in the last 24h' do
       let(:meta_limit) { 2 }
 

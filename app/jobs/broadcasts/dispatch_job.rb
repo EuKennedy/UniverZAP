@@ -126,6 +126,7 @@ class Broadcasts::DispatchJob < ApplicationJob
 
   def insert_recipients(contact_ids)
     now = Time.current
+    contact_ids = talked_first(contact_ids)
     best = @broadcast.smart_timing? ? Broadcasts::BestTimeService.new(@broadcast.account, window: window).best_hours(contact_ids) : {}
     rows = contact_ids.map do |contact_id|
       send_after = best[contact_id] && window.next_at_hour(best[contact_id], after: now)
@@ -135,6 +136,14 @@ class Broadcasts::DispatchJob < ApplicationJob
     # rubocop:disable Rails/SkipsModelValidations
     @broadcast.broadcast_recipients.insert_all(rows)
     # rubocop:enable Rails/SkipsModelValidations
+  end
+
+  # Quem já conversou com o salão sai primeiro: responde mais e bloqueia menos,
+  # e é a nota de qualidade do número que faz a Meta subir o limite. A fila sai
+  # na ordem de inserção (order(:id)), então basta inserir nessa ordem.
+  def talked_first(contact_ids)
+    talked = Contacts::BroadcastConsent.talked_ids(@broadcast.account, contact_ids)
+    (contact_ids & talked) + (contact_ids - talked)
   end
 
   # Nothing ready now: either everyone was processed, or the rest waits for
