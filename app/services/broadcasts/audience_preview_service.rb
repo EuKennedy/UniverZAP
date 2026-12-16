@@ -20,15 +20,18 @@ class Broadcasts::AudiencePreviewService
     cold = resolver.missing_phone_numbers.length
     already = @broadcast.broadcast_recipients.pluck(:contact_id)
     fresh = ids - already
+    # Quem já está na fila de uma campanha pausada ou esperando a Meta também
+    # vai receber: sem isso a tela dizia "0 vão receber" com gente na fila.
+    pending = @broadcast.broadcast_recipients.status_pending.pluck(:contact_id)
     blocked = Broadcasts::RecipientGuard.blocked_ids(@account, fresh, quiet_hours: @broadcast.quiet_hours)
-    eligible = fresh.length + cold - blocked.values.sum(&:length)
+    eligible = fresh.length + cold - blocked.values.sum(&:length) + pending.length
 
     {
       count: ids.length + cold, new_count: fresh.length + cold, eligible_count: eligible,
       excluded: blocked.transform_values(&:length),
       unconsented_count: resolver.unconsented_contact_ids.length,
       cold_contacts_confirmed: @broadcast.cold_contacts_confirmed?,
-      sample: sample(fresh, blocked),
+      sample: sample(fresh.presence || pending, blocked),
       estimate: estimate(eligible)
     }
   end
@@ -42,16 +45,31 @@ class Broadcasts::AudiencePreviewService
   end
 
   def sample_row(contact, blocked, best_hour)
+    {
+      contact_id: contact.id, name: contact.name, phone: contact.phone_number,
+      skip_reason: blocked.find { |_, list| list.include?(contact.id) }&.first,
+      best_hour: best_hour
+    }.merge(official_template? ? { text: template_text(contact), missing_variables: [] } : rendered(contact))
+  end
+
+  def rendered(contact)
     conversation = contact.conversations.where(inbox_id: @broadcast.inbox_id).order(:id).last
     renderer = Broadcasts::MessageRenderer.new(contact: contact, conversation: conversation, seed: contact.id)
     part = first_part
-    {
-      contact_id: contact.id, name: contact.name, phone: contact.phone_number,
-      text: renderer.render(part['text'].presence || part['caption'], variants: part['variants']),
-      missing_variables: renderer.missing_variables(part['text'], part['caption'], part['variants']),
-      skip_reason: blocked.find { |_, list| list.include?(contact.id) }&.first,
-      best_hour: best_hour
-    }
+    { text: renderer.render(part['text'].presence || part['caption'], variants: part['variants']),
+      missing_variables: renderer.missing_variables(part['text'], part['caption'], part['variants']) }
+  end
+
+  def official_template?
+    return @official_template if defined?(@official_template)
+
+    @official_template = @broadcast.official? && @broadcast.message&.dig('template').present? &&
+                         @broadcast.inbox.present? && @broadcast.inbox.channel.respond_to?(:message_templates)
+  end
+
+  # O texto exato que esse contato recebe no template oficial.
+  def template_text(contact)
+    Broadcasts::TemplateText.new(@broadcast.inbox, Broadcasts::ContactTokenResolver.new(contact).resolve(@broadcast.message['template'])).to_s
   end
 
   def first_part

@@ -66,7 +66,8 @@
       "DUPLICATE_ERROR": "Could not duplicate the campaign",
       "SHOWING": "Showing {start}–{end} of {total}",
       "PER_PAGE": "Per page",
-      "RESUMES_AT": "Resumes {time}"
+      "RESUMES_AT": "Resumes {time}",
+      "CONTINUE_SETUP": "Continue setting up"
     },
     "COMPOSER": {
       "TITLE": "Campaign",
@@ -149,7 +150,7 @@
       "MEDIA_UPLOAD_ERROR": "Could not upload the file.",
       "TEMPLATE": "Template",
       "TEMPLATE_SELECT": "Select a template",
-      "TEMPLATE_PREVIEW": "Preview",
+      "TEMPLATE_PREVIEW": "How it arrives on WhatsApp",
       "TEMPLATE_EMPTY": "No templates? Connect a Cloud API number to load approved templates.",
       "TEMPLATE_LOAD_ERROR": "Could not load templates.",
       "TEMPLATE_NO_INBOX": "Set the inbox for this campaign to load its templates.",
@@ -168,7 +169,8 @@
         "EMAIL": "Email"
       },
       "TEMPLATES_REFRESH": "Refresh",
-      "TEMPLATES_REFRESHED": "Templates updated from Meta"
+      "TEMPLATES_REFRESHED": "Templates updated from Meta",
+      "TOKEN_FALLBACK": "{label} or “{fallback}”"
     },
     "AUDIENCE": {
       "CONTACT_LABELS": "Contact labels",

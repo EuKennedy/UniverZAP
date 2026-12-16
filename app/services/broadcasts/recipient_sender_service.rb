@@ -84,27 +84,10 @@ class Broadcasts::RecipientSenderService
       inbox_id: @inbox.id,
       conversation_id: conversation.id,
       message_type: :outgoing,
-      content: template_preview,
+      content: Broadcasts::TemplateText.new(@inbox, official_template_params).to_s,
       source_id: external_id,
       additional_attributes: { 'template_params' => official_template_params }
     )
-  end
-
-  # The body the customer actually received, so an agent opening the thread
-  # later reads the template instead of an empty conversation.
-  def template_preview
-    template = @inbox.channel.message_templates.to_a.find { |t| t['name'] == official_template_params['name'] }
-    body = template && Array(template['components']).find { |c| c['type'] == 'BODY' }
-    return official_template_params['name'].to_s if body.blank? || body['text'].blank?
-
-    fill_in(body['text'])
-  end
-
-  def fill_in(text)
-    values = official_template_params.dig('processed_params', 'body') || {}
-    values.each_with_index.reduce(text) do |acc, ((key, value), index)|
-      acc.gsub("{{#{key}}}", value.to_s).gsub("{{#{index + 1}}}", value.to_s)
-    end
   end
 
   def official_template_params

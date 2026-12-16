@@ -35,6 +35,20 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
     expect(response.parsed_body['estimate']).to eq('official' => true, 'meta_limit' => 250, 'unlimited' => false, 'per_day' => 250, 'days' => 1)
   end
 
+  it 'no oficial a amostra traz o texto do template de cada contato e conta quem já está na fila' do
+    channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
+    template = { 'name' => 'sample_shipping_confirmation', 'language' => 'id', 'processed_params' => { 'body' => { '1' => '{contact.name}' } } }
+    broadcast.update!(inbox: channel.inbox, mode: 'official', message: { 'template' => template })
+    create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :pending)
+    allow(Broadcasts::MetaMessagingLimit).to receive(:new).and_return(instance_double(Broadcasts::MetaMessagingLimit, daily_limit: 250))
+
+    get "#{base}/#{broadcast.id}/audience_preview", headers: admin.create_new_auth_token
+
+    body = response.parsed_body
+    expect(body['eligible_count']).to eq(1)
+    expect(body['sample'].first['text']).to eq("Paket Anda sudah dikirim. Paket akan sampai dalam #{opted.name} hari kerja.")
+  end
+
   it 'lançar com horário futuro deixa agendado' do
     broadcast.update!(scheduled_at: 2.days.from_now)
 
