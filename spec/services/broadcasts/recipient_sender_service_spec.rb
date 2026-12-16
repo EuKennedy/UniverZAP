@@ -65,6 +65,31 @@ RSpec.describe Broadcasts::RecipientSenderService do
       expect(recipient.conversation_id).to be_present
     end
 
+    # Sem resposta, a conversa do disparo nao entra na fila de atendimento.
+    it 'deixa a conversa adiada ate a cliente responder' do
+      send!
+
+      expect(inbox.conversations.last).to be_snoozed
+    end
+
+    it 'conversa resolvida volta como adiada, para a resposta cair nela' do
+      contact_inbox = create(:contact_inbox, contact: contact, inbox: inbox, source_id: '5531984956383')
+      resolved = create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: contact_inbox, status: :resolved)
+
+      send!
+
+      expect(resolved.reload).to be_snoozed
+    end
+
+    it 'conversa em atendimento continua aberta' do
+      contact_inbox = create(:contact_inbox, contact: contact, inbox: inbox, source_id: '5531984956383')
+      active = create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: contact_inbox, status: :open)
+
+      send!
+
+      expect(active.reload).to be_open
+    end
+
     # O relatorio le entregue, lida e falha no status dessa mensagem.
     it 'liga o destinatario a mensagem, para o relatorio ver a entrega' do
       send!

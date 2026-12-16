@@ -51,7 +51,7 @@ class Broadcasts::RecipientSenderService
   end
 
   def record_delivery(external_id)
-    conversation = find_or_create_conversation
+    conversation = snoozed_conversation
     [conversation, record_official_message(conversation, external_id)]
   rescue StandardError => e
     Rails.logger.error("[Broadcast send] timeline recipient=#{@recipient.id} #{e.message}")
@@ -94,13 +94,24 @@ class Broadcasts::RecipientSenderService
     @official_template_params ||= Broadcasts::ContactTokenResolver.new(@contact).resolve(@broadcast.message['template'])
   end
 
-  def find_or_create_conversation
+  # Conversa de disparo oficial fica adiada até a cliente responder: fora da
+  # fila de atendimento, e a resposta cai nela (com o disparo à vista) e a
+  # reabre. Resolvida não serve: com a caixa sem "conversa única", a resposta
+  # abriria uma conversa nova, sem o disparo. Conversa aberta fica como está.
+  def snoozed_conversation
+    conversation = find_or_create_conversation(status: :snoozed)
+    conversation.update!(status: :snoozed, snoozed_until: nil) if conversation.resolved?
+    conversation
+  end
+
+  def find_or_create_conversation(status: :open)
     contact_inbox = find_or_build_contact_inbox
     contact_inbox.conversations.last || ::Conversation.create!(
       account_id: @inbox.account_id,
       inbox_id: @inbox.id,
       contact_id: @contact.id,
-      contact_inbox_id: contact_inbox.id
+      contact_inbox_id: contact_inbox.id,
+      status: status
     )
   end
 
