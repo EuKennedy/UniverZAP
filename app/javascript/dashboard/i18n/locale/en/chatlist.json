@@ -222,6 +222,23 @@
       "SELECTED": "{selected} of {total}",
       "CANCEL": "Cancel",
       "APPLY": "Apply"
+    },
+    "SIMPLE": {
+      "OPEN": "Open",
+      "PENDING": "Pending",
+      "CLOSED": "Closed",
+      "GROUPS": "Groups",
+      "UNREAD_ONLY": "Unread only",
+      "SHOW_ALL": "Show everyone",
+      "AGENT": "Agent",
+      "ALL_AGENTS": "All agents"
+    },
+    "DISPLAY": {
+      "TITLE": "Customize list",
+      "SIMPLE": "Simple list",
+      "SIMPLE_HINT": "Open, Pending, Closed and Groups",
+      "LABELS": "Quick labels",
+      "DATES": "Date strip"
     }
   }
 }

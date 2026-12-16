@@ -18,6 +18,8 @@ import ConversationKpiRow from './widgets/ConversationKpiRow.vue';
 import ConversationQuickNav from './widgets/ConversationQuickNav.vue';
 import ConversationDateStrip from './widgets/ConversationDateStrip.vue';
 import TeamMembersBar from './widgets/TeamMembersBar.vue';
+import SimpleListTabs from './widgets/SimpleListTabs.vue';
+import ListDisplayMenu from './widgets/ListDisplayMenu.vue';
 import { isOurTurn } from 'dashboard/helper/conversationTurn';
 import ReportsAPI from 'dashboard/api/reports';
 import ConversationListFilter from 'dashboard/components-next/filter/ConversationListFilter.vue';
@@ -113,6 +115,35 @@ function toggleDates() {
   datesExpanded.value = !datesExpanded.value;
   updateUISettings({ conversation_list_dates_open: datesExpanded.value });
 }
+// UniverZAP: the simple list (Abertos · Pendentes · Fechados · Grupos) and the
+// blocks each agent chose to hide. All of it lives in the agent's ui_settings.
+const isSimpleList = computed(
+  () => !!uiSettings.value.conversation_list_simple
+);
+const showLabelChips = computed(
+  () => !uiSettings.value.conversation_list_hide_labels
+);
+const showDateStrip = computed(
+  () => !uiSettings.value.conversation_list_hide_dates
+);
+const unreadOnly = computed({
+  get: () => !!uiSettings.value.conversation_list_unread_only,
+  set: value => {
+    updateUISettings({ conversation_list_unread_only: value });
+  },
+});
+const showAllAgents = computed({
+  get: () => !!uiSettings.value.conversation_list_show_all,
+  set: value => {
+    updateUISettings({ conversation_list_show_all: value });
+  },
+});
+const pickedAgentId = computed({
+  get: () => uiSettings.value.conversation_list_agent_id || null,
+  set: value => {
+    updateUISettings({ conversation_list_agent_id: value });
+  },
+});
 const showAdvancedFilters = ref(false);
 const listFilter = ref(emptyListFilter());
 // chatsOnView is to store the chats that are currently visible on the screen,
@@ -339,9 +370,15 @@ const isSegmentTab = computed(
 
 // The bucket on screen: Grupos, or Todos narrowed by its dropdown. Pagination
 // and the end-of-list badge are kept per bucket.
-const listKey = computed(() =>
-  isSegmentTab.value ? activeAssigneeTab.value : activeListView.value
-);
+const listKey = computed(() => {
+  const base = isSegmentTab.value
+    ? activeAssigneeTab.value
+    : activeListView.value;
+  if (!isSimpleList.value) return base;
+  // Each combination of the simple list's switches is a bucket of its own.
+  const who = showAllAgents.value ? `all${pickedAgentId.value || ''}` : 'mine';
+  return `${base}:${who}${unreadOnly.value ? ':unread' : ''}`;
+});
 
 const showAssigneeInConversationCard = computed(() => {
   return (
@@ -391,6 +428,8 @@ const conversationListPagination = computed(() => {
   // Must match the backend CONVERSATION_RESULTS_PER_PAGE (env). Loads 50
   // conversations per scroll/load, appended incrementally.
   const conversationsPerPage = 50;
+  // The badges don't count what the simple list's switches narrow to.
+  if (isSimpleList.value) return currentPage.value + 1;
   const hasChatsOnView =
     chatsOnView.value &&
     Array.isArray(chatsOnView.value) &&
@@ -419,6 +458,12 @@ const TURN_VIEWS = [
 const RESOLVED_VIEWS = [
   wootConstants.LIST_VIEW.RESOLVED,
   wootConstants.LIST_VIEW.SCHEDULED,
+];
+
+const SIMPLE_VIEWS = [
+  wootConstants.LIST_VIEW.ME,
+  wootConstants.LIST_VIEW.UNASSIGNED,
+  wootConstants.LIST_VIEW.RESOLVED,
 ];
 
 // The views that own the conversation status: Resolvidas lists only the
@@ -466,6 +511,10 @@ const isUnassignedView = computed(
 );
 
 function resolveAssigneeType() {
+  // Abertos with "Mostrar todos": everyone's conversations being answered.
+  if (isMineView.value && isSimpleList.value && showAllAgents.value) {
+    return 'assigned';
+  }
   if (isMineView.value) return wootConstants.ASSIGNEE_TYPE.ME;
   if (isUnassignedView.value) return wootConstants.ASSIGNEE_TYPE.UNASSIGNED;
   return wootConstants.ASSIGNEE_TYPE.ALL;
@@ -499,6 +548,27 @@ const listInboxId = computed(() => {
   return pickedInboxIds.value.length ? pickedInboxIds.value : undefined;
 });
 
+// Fechados lists every resolved conversation, the scheduled ones too.
+const isSimpleClosed = computed(
+  () =>
+    isSimpleList.value &&
+    !isSegmentTab.value &&
+    activeListView.value === wootConstants.LIST_VIEW.RESOLVED
+);
+
+// "Mostrar todos" narrowed to one agent, for Abertos and Fechados.
+const simpleAgentId = computed(() => {
+  if (!isSimpleList.value || !showAllAgents.value || isSegmentTab.value) {
+    return undefined;
+  }
+  return [
+    wootConstants.LIST_VIEW.ME,
+    wootConstants.LIST_VIEW.RESOLVED,
+  ].includes(activeListView.value)
+    ? pickedAgentId.value || undefined
+    : undefined;
+});
+
 const conversationFilters = computed(() => {
   return {
     inboxId: listInboxId.value,
@@ -512,10 +582,14 @@ const conversationFilters = computed(() => {
       ? activeAssigneeTab.value
       : props.conversationType || undefined,
     attendanceState:
-      !isSegmentTab.value && ATTENDANCE_VIEWS.includes(activeListView.value)
+      !isSegmentTab.value &&
+      !isSimpleClosed.value &&
+      ATTENDANCE_VIEWS.includes(activeListView.value)
         ? activeListView.value
         : undefined,
-    createdOn: createdOn.value || undefined,
+    createdOn: (showDateStrip.value && createdOn.value) || undefined,
+    assigneeId: simpleAgentId.value,
+    unread: isSimpleList.value && unreadOnly.value ? true : undefined,
     // The bucket this page belongs to, so the store files pagination under
     // the same key this list reads it from.
     listKey: listKey.value,
@@ -592,7 +666,10 @@ const isScheduled = c =>
 // The store accumulates every bucket fetched so far, so the list on screen is
 // the client-side mirror of the backend split: Grupos holds ONLY WhatsApp
 // groups, Todos everything else, narrowed by the view of its dropdown.
-function filterByListKey(conversations) {
+const isPickedAgent = c =>
+  !simpleAgentId.value || c.meta?.assignee?.id === simpleAgentId.value;
+
+function filterByView(conversations) {
   if (isGroupsTab.value) {
     return conversations.filter(c => c.is_group);
   }
@@ -606,6 +683,17 @@ function filterByListKey(conversations) {
     c => !c.is_group && !c.is_status_broadcast && !c.is_team
   );
   const inQueue = nonGroups.filter(c => c.status !== 'resolved');
+  if (isSimpleList.value) {
+    if (
+      activeListView.value === wootConstants.LIST_VIEW.ME &&
+      showAllAgents.value
+    ) {
+      return inQueue.filter(c => c.meta?.assignee && isPickedAgent(c));
+    }
+    if (isSimpleClosed.value) {
+      return nonGroups.filter(c => c.status === 'resolved' && isPickedAgent(c));
+    }
+  }
   switch (activeListView.value) {
     case wootConstants.LIST_VIEW.ME:
       return inQueue.filter(
@@ -627,6 +715,13 @@ function filterByListKey(conversations) {
     default:
       return nonGroups;
   }
+}
+
+function filterByListKey(conversations) {
+  const list = filterByView(conversations);
+  return isSimpleList.value && unreadOnly.value
+    ? list.filter(c => c.unread_count > 0)
+    : list;
 }
 
 const conversationList = computed(() => {
@@ -720,6 +815,12 @@ function setFiltersFromUISettings() {
   activeListView.value = Object.values(wootConstants.LIST_VIEW).includes(view)
     ? view
     : wootConstants.LIST_VIEW.IN_ATTENDANCE;
+  if (
+    uiSettings.value.conversation_list_simple &&
+    !SIMPLE_VIEWS.includes(activeListView.value)
+  ) {
+    activeListView.value = wootConstants.LIST_VIEW.ME;
+  }
   // Todos and Resolvidas are backed by status, not by the persisted status
   // filter: a restored Resolvidas view with status "open" would list nothing
   // and spin, a restored Todos would hide the bot's pending conversations.
@@ -1090,6 +1191,85 @@ function updateView(selectedView) {
   fetchIfBucketIsEmpty();
 }
 
+// UniverZAP: the simple list's tabs. Abertos = being answered (mine, or
+// everyone's with "Mostrar todos"), Pendentes = nobody took it yet, Fechados =
+// resolved by anyone, Grupos = WhatsApp groups.
+const SIMPLE_TABS = [
+  { key: 'open', view: wootConstants.LIST_VIEW.ME },
+  { key: 'pending', view: wootConstants.LIST_VIEW.UNASSIGNED },
+  { key: 'closed', view: wootConstants.LIST_VIEW.RESOLVED },
+  { key: 'groups', segment: wootConstants.ASSIGNEE_TYPE.GROUPS },
+];
+
+const simpleActiveKey = computed(() => {
+  if (isGroupsTab.value) return 'groups';
+  return (
+    SIMPLE_TABS.find(tab => tab.view === activeListView.value)?.key || 'open'
+  );
+});
+
+function simpleCount(key) {
+  const stats = conversationStats.value;
+  if (key === 'pending') return stats.unAssignedCount || 0;
+  if (key !== 'open') return null;
+  if (!showAllAgents.value) return stats.mineCount || 0;
+  return pickedAgentId.value ? null : stats.assignedCount || 0;
+}
+
+const simpleTabs = computed(() =>
+  SIMPLE_TABS.map(tab => ({
+    key: tab.key,
+    label: t(`CHAT_LIST.SIMPLE.${tab.key.toUpperCase()}`),
+    count: simpleCount(tab.key),
+  }))
+);
+
+function selectSimpleTab(key) {
+  const tab = SIMPLE_TABS.find(item => item.key === key);
+  if (tab.segment) {
+    updateAssigneeTab(tab.segment);
+    return;
+  }
+  updateView(tab.view);
+}
+
+const displayOptions = computed(() => [
+  {
+    key: 'conversation_list_simple',
+    label: t('CHAT_LIST.DISPLAY.SIMPLE'),
+    hint: t('CHAT_LIST.DISPLAY.SIMPLE_HINT'),
+    value: isSimpleList.value,
+  },
+  {
+    key: 'conversation_list_hide_labels',
+    label: t('CHAT_LIST.DISPLAY.LABELS'),
+    value: showLabelChips.value,
+  },
+  {
+    key: 'conversation_list_hide_dates',
+    label: t('CHAT_LIST.DISPLAY.DATES'),
+    value: showDateStrip.value,
+  },
+]);
+
+// The two hide_* switches read as "show", so their value is flipped.
+function changeDisplay(key, value) {
+  const stored = key === 'conversation_list_simple' ? value : !value;
+  updateUISettings({ [key]: stored });
+  if (key === 'conversation_list_hide_dates' && !value) setCreatedOn(null);
+  if (
+    key === 'conversation_list_simple' &&
+    value &&
+    !isGroupsTab.value &&
+    !SIMPLE_VIEWS.includes(activeListView.value)
+  ) {
+    updateView(wootConstants.LIST_VIEW.ME);
+  }
+}
+
+// A new combination of the simple list's switches is a bucket of its own.
+watch([unreadOnly, showAllAgents, pickedAgentId], () => fetchIfBucketIsEmpty());
+
 function onBasicFilterChange(value, type) {
   if (type === 'status') {
     // Asking for what a queue (or Todos) never holds means leaving it.
@@ -1332,6 +1512,10 @@ onMounted(() => {
   if (hasActiveFolders.value) {
     store.dispatch('campaigns/get');
   }
+  // The agent picker of "Mostrar todos".
+  if (isSimpleList.value && !agentList.value?.length) {
+    store.dispatch('agents/get');
+  }
 });
 
 const deleteConversationDialogRef = ref(null);
@@ -1419,6 +1603,7 @@ watch(conversationFilters, (newVal, oldVal) => {
     :class="{ hidden: !showConversationList, 'basis-full': isOnExpandedLayout }"
   >
     <ConversationQuickNav
+      v-if="!isSimpleList"
       :views="quickNavViews"
       :channels="quickNavChannels"
       :shortcuts="quickNavShortcuts"
@@ -1469,17 +1654,33 @@ watch(conversationFilters, (newVal, oldVal) => {
         @close="onCloseDeleteFoldersModal"
       />
 
+      <SimpleListTabs
+        v-if="!hasAppliedFiltersOrActiveFolders && isSimpleList"
+        v-model:unread-only="unreadOnly"
+        v-model:show-all="showAllAgents"
+        v-model:agent-id="pickedAgentId"
+        :tabs="simpleTabs"
+        :active-key="simpleActiveKey"
+        :agents="agentList"
+        @select="selectSimpleTab"
+      >
+        <ConversationListFilter :filter="listFilter" @apply="applyListFilter" />
+        <ListDisplayMenu :options="displayOptions" @change="changeDisplay" />
+      </SimpleListTabs>
       <ChatTypeTabs
-        v-if="!hasAppliedFiltersOrActiveFolders"
+        v-else-if="!hasAppliedFiltersOrActiveFolders"
         :items="assigneeTabItems"
         :active-tab="activeAssigneeTab"
         @chat-tab-change="updateAssigneeTab"
         @option-change="updateView"
       >
         <ConversationListFilter :filter="listFilter" @apply="applyListFilter" />
+        <ListDisplayMenu :options="displayOptions" @change="changeDisplay" />
       </ChatTypeTabs>
       <ConversationKpiRow
-        v-if="!hasAppliedFiltersOrActiveFolders && !isSegmentTab"
+        v-if="
+          !hasAppliedFiltersOrActiveFolders && !isSegmentTab && !isSimpleList
+        "
         :items="kpiItems"
         :active-key="activeListView"
         :first-reply="firstReply"
@@ -1488,7 +1689,9 @@ watch(conversationFilters, (newVal, oldVal) => {
         @toggle="toggleToday"
       />
       <VerticalStatusChips
-        v-if="!hasAppliedFiltersOrActiveFolders && !isSegmentTab"
+        v-if="
+          !hasAppliedFiltersOrActiveFolders && !isSegmentTab && showLabelChips
+        "
       />
       <div
         v-else-if="hasAppliedListFilter"
@@ -1517,7 +1720,7 @@ watch(conversationFilters, (newVal, oldVal) => {
         @changed="onTeamChanged"
       />
       <ConversationDateStrip
-        v-if="!hasAppliedFiltersOrActiveFolders"
+        v-if="!hasAppliedFiltersOrActiveFolders && showDateStrip"
         :model-value="createdOn"
         :scope="dateScope"
         :expanded="datesExpanded"

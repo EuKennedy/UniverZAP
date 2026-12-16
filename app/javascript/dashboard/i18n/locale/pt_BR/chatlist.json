@@ -221,6 +221,23 @@
       "SELECTED": "{selected} de {total}",
       "CANCEL": "Cancelar",
       "APPLY": "Aplicar"
+    },
+    "SIMPLE": {
+      "OPEN": "Abertos",
+      "PENDING": "Pendentes",
+      "CLOSED": "Fechados",
+      "GROUPS": "Grupos",
+      "UNREAD_ONLY": "Apenas não lidos",
+      "SHOW_ALL": "Mostrar todos",
+      "AGENT": "Agente",
+      "ALL_AGENTS": "Todos os agentes"
+    },
+    "DISPLAY": {
+      "TITLE": "Personalizar lista",
+      "SIMPLE": "Lista simples",
+      "SIMPLE_HINT": "Abertos, Pendentes, Fechados e Grupos",
+      "LABELS": "Etiquetas rápidas",
+      "DATES": "Faixa de datas"
     }
   }
 }

@@ -331,6 +331,29 @@ describe ConversationFinder do
       end
     end
 
+    context 'with assignee_id' do
+      let(:params) { { status: 'open', assignee_type: 'assigned', assignee_id: user_2.id } }
+
+      it 'lista só as conversas do agente escolhido em "Mostrar todos"' do
+        result = conversation_finder.perform
+
+        expect(result[:conversations].map(&:assignee_id).uniq).to eq([user_2.id])
+      end
+    end
+
+    context 'with unread' do
+      let(:params) { { status: 'open', assignee_type: 'me', unread: 'true' } }
+
+      it 'deixa só as conversas com mensagem da cliente que ninguém viu' do
+        seen, unseen = Conversation.where(assignee: user_1, status: :open).order(:id).to_a
+        create(:message, account: account, inbox: inbox, conversation: unseen, message_type: :incoming)
+        create(:message, account: account, inbox: inbox, conversation: seen, message_type: :incoming)
+        seen.update!(agent_last_seen_at: 1.minute.from_now)
+
+        expect(conversation_finder.perform[:conversations].map(&:id)).to eq([unseen.id])
+      end
+    end
+
     context 'with created_on' do
       # 02:30 UTC on the 15th is still the 14th in São Paulo (UTC-3).
       let!(:late_night) do

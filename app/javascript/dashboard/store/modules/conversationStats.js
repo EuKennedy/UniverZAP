@@ -5,6 +5,8 @@ import { debounce } from '@chatwoot/utils';
 const state = {
   mineCount: 0,
   unAssignedCount: 0,
+  // UniverZAP: Abertos of the simple list with "Mostrar todos"
+  assignedCount: 0,
   allCount: 0,
   // UniverZAP: Todos — every conversation but the resolved ones
   unresolvedCount: 0,
@@ -68,6 +70,7 @@ export const mutations = {
     {
       mine_count: mineCount,
       unassigned_count: unAssignedCount,
+      assigned_count: assignedCount,
       all_count: allCount,
       unresolved_count: unresolvedCount,
       waiting_count: waitingCount,
@@ -83,6 +86,7 @@ export const mutations = {
     $state.mineCount = mineCount;
     $state.allCount = allCount;
     $state.unAssignedCount = unAssignedCount;
+    if (assignedCount !== undefined) $state.assignedCount = assignedCount;
     if (unresolvedCount !== undefined) $state.unresolvedCount = unresolvedCount;
     if (waitingCount !== undefined) $state.waitingCount = waitingCount;
     if (inAttendanceCount !== undefined)
