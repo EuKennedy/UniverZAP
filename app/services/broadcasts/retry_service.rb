@@ -9,11 +9,13 @@ class Broadcasts::RetryService
   RETRYABLE_ERRORS = %w[131042].freeze
   SENT = %w[sent delivered read].freeze
 
+  # content_attributes é gravado como texto JSON dentro da coluna json (store
+  # com coder JSON), então o operador ->> não enxerga as chaves: busca no texto.
   def self.retryable(broadcast)
-    conditions = RETRYABLE_ERRORS.map { "messages.content_attributes->>'external_error' LIKE ?" }.join(' OR ')
+    conditions = RETRYABLE_ERRORS.map { 'messages.content_attributes::text LIKE ?' }.join(' OR ')
     broadcast.broadcast_recipients.where(status: SENT).joins(:message)
              .where(messages: { status: Message.statuses['failed'] })
-             .where(conditions, *RETRYABLE_ERRORS.map { |code| "#{code}%" })
+             .where(conditions, *RETRYABLE_ERRORS.map { |code| "%#{code}%" })
   end
 
   def initialize(broadcast)

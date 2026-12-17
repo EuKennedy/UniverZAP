@@ -24,7 +24,7 @@ class Broadcasts::AudiencePreviewService
 
     {
       count: ids.length + cold, new_count: fresh.length + cold, eligible_count: eligible,
-      excluded: blocked.transform_values(&:length),
+      excluded: excluded_counts(blocked, resolver),
       unconsented_count: resolver.unconsented_contact_ids.length,
       cold_contacts_confirmed: @broadcast.cold_contacts_confirmed?,
       sample: sample(fresh.presence || queued, blocked),
@@ -33,6 +33,12 @@ class Broadcasts::AudiencePreviewService
   end
 
   private
+
+  def excluded_counts(blocked, resolver)
+    counts = blocked.transform_values(&:length)
+    reached = resolver.already_reached_ids.length
+    reached.positive? ? counts.merge(already_received: reached) : counts
+  end
 
   # Quem já está na fila de uma campanha pausada ou esperando a Meta também vai
   # receber: sem isso a tela dizia "0 vão receber" com gente na fila.

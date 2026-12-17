@@ -346,7 +346,8 @@
       "ELIGIBLE": "vão receber",
       "EXCLUDED": {
         "OPTED_OUT": "1 pediu para não receber — fica de fora | {count} pediram para não receber — ficam de fora",
-        "RECENT_ACTIVITY": "1 está conversando com o salão agora — fica de fora | {count} estão conversando com o salão agora — ficam de fora"
+        "RECENT_ACTIVITY": "1 está conversando com o salão agora — fica de fora | {count} estão conversando com o salão agora — ficam de fora",
+        "ALREADY_RECEIVED": "1 já recebeu a campanha original — fica de fora | {count} já receberam a campanha original — ficam de fora"
       },
       "ESTIMATE": "Cerca de {perHour}/hora e até {perDay}/dia, das {start}h às {end}h: ~{days} dia(s) para chegar em todas.",
       "ESTIMATE_OFFICIAL": "Limite da sua conta na Meta: {limit} pessoas a cada 24h: ~{days} dia(s) para chegar em todas.",

@@ -346,7 +346,8 @@
       "ELIGIBLE": "will receive",
       "EXCLUDED": {
         "OPTED_OUT": "1 asked not to receive — left out | {count} asked not to receive — left out",
-        "RECENT_ACTIVITY": "1 is talking to the salon now — left out | {count} are talking to the salon now — left out"
+        "RECENT_ACTIVITY": "1 is talking to the salon now — left out | {count} are talking to the salon now — left out",
+        "ALREADY_RECEIVED": "1 already got the original campaign — left out | {count} already got the original campaign — left out"
       },
       "ESTIMATE": "About {perHour}/hour and up to {perDay}/day, {start}h–{end}h: ~{days} day(s) to reach everyone.",
       "ESTIMATE_OFFICIAL": "Your Meta account limit: {limit} people every 24h: ~{days} day(s) to reach everyone.",

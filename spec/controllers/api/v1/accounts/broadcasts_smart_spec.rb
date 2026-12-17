@@ -98,6 +98,21 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
     expect(broadcast.broadcast_recipients.status_pending.count).to eq(1)
   end
 
+  it 'a cópia não manda de novo para quem já recebeu a original' do
+    conversation = create(:conversation, account: account, inbox: inbox, contact: quiet)
+    delivered = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, status: :delivered)
+    create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: Time.current, message: delivered)
+    payment = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, status: :failed,
+                               content_attributes: { external_error: '131042: Business eligibility payment issue' })
+    create(:broadcast_recipient, broadcast: broadcast, contact: opted, status: :sent, sent_at: Time.current, message: payment)
+
+    post "#{base}/#{broadcast.id}/duplicate", headers: admin.create_new_auth_token
+
+    copy = Broadcast.find(response.parsed_body['id'])
+    expect(copy.audience['skip_received_from']).to eq([broadcast.id])
+    expect(Broadcasts::AudienceResolver.new(copy).already_reached_ids).to eq([quiet.id])
+  end
+
   it 'pede variações à IA da conta' do
     allow(Broadcasts::VariationSuggestionService).to receive(:new).and_return(instance_double(Broadcasts::VariationSuggestionService,
                                                                                               perform: %w[A B]))

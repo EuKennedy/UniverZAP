@@ -25,9 +25,21 @@ class Broadcasts::AudienceResolver
   end
 
   def contact_ids
-    return candidate_ids if @broadcast.cold_contacts_confirmed?
+    ids = candidate_ids - already_reached_ids
+    return ids if @broadcast.cold_contacts_confirmed?
 
-    candidate_ids - unconsented_contact_ids
+    ids - unconsented_contact_ids
+  end
+
+  # Redisparo (cópia feita em "Duplicar"): quem já recebeu a campanha de origem
+  # não recebe de novo, nem o número sem WhatsApp (131026), que falharia outra
+  # vez. Volta quem falhou por outro motivo (pagamento da conta, limite) e quem
+  # ficou na fila sem sair.
+  def already_reached_ids
+    @already_reached_ids ||= begin
+      sources = Array(@filters['skip_received_from']).map(&:to_i).reject(&:zero?)
+      sources.empty? ? [] : reached_in(sources) & candidate_ids
+    end
   end
 
   # Do público, quem nunca falou com o salão: a pré-visualização mostra a
@@ -54,6 +66,14 @@ class Broadcasts::AudienceResolver
   end
 
   private
+
+  def reached_in(sources)
+    BroadcastRecipient.where(broadcast_id: @account.broadcasts.where(id: sources).select(:id), status: %w[sent delivered read])
+                      .left_joins(:message)
+                      .where('messages.id IS NULL OR messages.status <> ? OR messages.content_attributes::text LIKE ?',
+                             Message.statuses['failed'], '%131026%')
+                      .distinct.pluck(:contact_id)
+  end
 
   def candidate_ids
     @candidate_ids ||= begin
