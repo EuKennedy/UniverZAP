@@ -234,6 +234,27 @@ const duplicateBroadcast = async broadcast => {
   }
 };
 
+// Pausar guarda quem falta; retomar segue de onde parou.
+const canToggleRun = broadcast =>
+  ['running', 'paused'].includes(broadcast.status);
+const toggleRun = async broadcast => {
+  const isRunning = broadcast.status === 'running';
+  try {
+    await store.dispatch(
+      `broadcasts/${isRunning ? 'pause' : 'launch'}`,
+      broadcast.id
+    );
+    useAlert(
+      isRunning
+        ? t('BROADCAST.LIST.PAUSED_TOAST')
+        : t('BROADCAST.LIST.RESUMED_TOAST')
+    );
+    statsKey.value += 1;
+  } catch (error) {
+    useAlert(error?.message || t('BROADCAST.LIST.TOGGLE_ERROR'));
+  }
+};
+
 const removeBroadcast = async broadcast => {
   const question = t('BROADCAST.LIST.DELETE_CONFIRM', {
     name: broadcast.name,
@@ -617,6 +638,25 @@ const controlClass =
 
           <div class="flex items-center justify-end gap-1 mt-auto" @click.stop>
             <Button
+              v-if="canToggleRun(broadcast)"
+              variant="ghost"
+              :color="broadcast.status === 'paused' ? 'teal' : 'slate'"
+              size="sm"
+              :icon="
+                broadcast.status === 'paused'
+                  ? 'i-lucide-play'
+                  : 'i-lucide-pause'
+              "
+              :label="
+                broadcast.status === 'paused'
+                  ? t('BROADCAST.LIST.RESUME')
+                  : t('BROADCAST.LIST.PAUSE')
+              "
+              class="me-auto"
+              data-testid="broadcast-toggle-run"
+              @click="toggleRun(broadcast)"
+            />
+            <Button
               v-tooltip.top="t('BROADCAST.LIST.DUPLICATE')"
               variant="ghost"
               color="slate"
@@ -721,6 +761,23 @@ const controlClass =
               </td>
               <td class="px-3 py-2.5" @click.stop>
                 <div class="flex justify-end gap-1">
+                  <Button
+                    v-if="canToggleRun(broadcast)"
+                    v-tooltip.top="
+                      broadcast.status === 'paused'
+                        ? t('BROADCAST.LIST.RESUME')
+                        : t('BROADCAST.LIST.PAUSE')
+                    "
+                    variant="ghost"
+                    :color="broadcast.status === 'paused' ? 'teal' : 'slate'"
+                    size="xs"
+                    :icon="
+                      broadcast.status === 'paused'
+                        ? 'i-lucide-play'
+                        : 'i-lucide-pause'
+                    "
+                    @click="toggleRun(broadcast)"
+                  />
                   <Button
                     v-tooltip.top="t('BROADCAST.LIST.DUPLICATE')"
                     variant="ghost"

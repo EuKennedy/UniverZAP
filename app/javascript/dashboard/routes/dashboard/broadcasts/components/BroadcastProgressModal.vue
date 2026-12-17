@@ -36,6 +36,8 @@ const filter = ref('all');
 const query = ref('');
 const isLoading = ref(false);
 const isPausing = ref(false);
+const isResuming = ref(false);
+const isRetrying = ref(false);
 const isExporting = ref(false);
 
 let pollTimer = null;
@@ -61,16 +63,17 @@ const statusLabel = computed(() => {
   return t('BROADCAST.PROGRESS.STATUS_RUNNING');
 });
 
-// Processados (enviadas + falhas + puladas) sobre o total.
+// Processados sobre o total: quem não está mais aguardando. Somar enviadas e
+// falhas contava duas vezes quem saiu e a Meta recusou depois.
 const processedRatio = computed(() => {
   const total = Number(counts.value.total) || 0;
   if (!total) return 0;
-  const done =
-    (Number(counts.value.sent) || 0) +
-    (Number(counts.value.failed) || 0) +
-    (Number(counts.value.skipped) || 0);
-  return Math.min(1, done / total);
+  const pending = Number(counts.value.pending) || 0;
+  return Math.min(1, Math.max(0, total - pending) / total);
 });
+
+// Falharam por pagamento da conta na Meta: com o cartão certo, saem.
+const retryable = computed(() => Number(counts.value.retryable) || 0);
 const percentLabel = computed(
   () => `${Math.round(processedRatio.value * 100)}%`
 );
@@ -132,6 +135,33 @@ const onPause = async () => {
     useAlert(error?.message || t('BROADCAST.PROGRESS.PAUSE_ERROR'));
   } finally {
     isPausing.value = false;
+  }
+};
+
+// Pausado guarda quem falta; retomar segue de onde parou.
+const onResume = async () => {
+  isResuming.value = true;
+  try {
+    await store.dispatch('broadcasts/launch', props.broadcastId);
+    startPolling();
+  } catch (error) {
+    useAlert(error?.message || t('BROADCAST.PROGRESS.RESUME_ERROR'));
+  } finally {
+    isResuming.value = false;
+  }
+};
+
+const onRetry = async () => {
+  const count = retryable.value;
+  isRetrying.value = true;
+  try {
+    await store.dispatch('broadcasts/retryFailed', props.broadcastId);
+    useAlert(t('BROADCAST.PROGRESS.RETRY_DONE', { count }));
+    startPolling();
+  } catch (error) {
+    useAlert(error?.message || t('BROADCAST.PROGRESS.RETRY_ERROR'));
+  } finally {
+    isRetrying.value = false;
   }
 };
 
@@ -213,11 +243,18 @@ const formatTime = seconds => {
   }).format(new Date(seconds * 1000));
 };
 
-// Erro da Meta mais comum em lista fria, em português de gente.
-const errorLabel = error =>
-  error.includes('131026')
-    ? t('BROADCAST.PROGRESS.ERRORS.UNDELIVERABLE')
-    : error;
+// Erros da Meta mais comuns, em português de gente.
+const ERROR_LABELS = {
+  131026: 'BROADCAST.PROGRESS.ERRORS.UNDELIVERABLE',
+  131042: 'BROADCAST.PROGRESS.ERRORS.PAYMENT',
+};
+const errorLabel = error => {
+  const code = Object.keys(ERROR_LABELS).find(key => error.includes(key));
+  return code ? t(ERROR_LABELS[code]) : error;
+};
+
+const META_BILLING_URL =
+  'https://business.facebook.com/billing_hub/payment_settings';
 
 watch(
   () => props.open,
@@ -366,6 +403,52 @@ onBeforeUnmount(() => {
           >
             {{ t('BROADCAST.COMPOSER.PAUSED_BY_FAILURES') }}
           </p>
+          <div
+            v-else-if="isPaused"
+            class="flex items-center gap-3 px-3 py-2 rounded-lg bg-n-alpha-2"
+            data-testid="report-paused"
+          >
+            <span
+              class="i-lucide-circle-pause size-4 shrink-0 text-n-slate-11"
+            />
+            <p class="flex-1 m-0 text-xs text-n-slate-11">
+              {{
+                t('BROADCAST.PROGRESS.PAUSED_SAVED', {
+                  pending: counts.pending || 0,
+                })
+              }}
+            </p>
+          </div>
+
+          <div
+            v-if="retryable"
+            class="flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-lg bg-n-amber-3"
+            data-testid="report-retry"
+          >
+            <span
+              class="i-lucide-credit-card size-4 shrink-0 text-n-amber-11"
+            />
+            <p class="flex-1 min-w-[12rem] m-0 text-xs text-n-amber-11">
+              {{ t('BROADCAST.PROGRESS.RETRY_HINT', { count: retryable }) }}
+              <a
+                :href="META_BILLING_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium underline underline-offset-2"
+              >
+                {{ t('BROADCAST.PROGRESS.RETRY_BILLING') }}
+              </a>
+            </p>
+            <Button
+              size="sm"
+              color="amber"
+              icon="i-lucide-rotate-cw"
+              :label="t('BROADCAST.PROGRESS.RETRY', { count: retryable })"
+              :is-loading="isRetrying"
+              data-testid="report-retry-button"
+              @click="onRetry"
+            />
+          </div>
         </div>
 
         <div class="flex flex-col gap-2 px-6 pt-4 shrink-0">
@@ -506,6 +589,15 @@ onBeforeUnmount(() => {
             :label="t('BROADCAST.PROGRESS.PAUSE')"
             :is-loading="isPausing"
             @click="onPause"
+          />
+          <Button
+            v-if="isPaused"
+            color="teal"
+            icon="i-lucide-play"
+            :label="t('BROADCAST.PROGRESS.RESUME')"
+            :is-loading="isResuming"
+            data-testid="report-resume"
+            @click="onResume"
           />
           <Button
             variant="outline"

@@ -75,6 +75,12 @@ export const actions = {
     commit('upsert', data);
     return data;
   },
+
+  retryFailed: async ({ commit }, id) => {
+    const { data } = await BroadcastsAPI.retryFailed(id);
+    commit('upsert', data);
+    return data;
+  },
 };
 
 export const mutations = {

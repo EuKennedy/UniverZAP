@@ -70,6 +70,34 @@ RSpec.describe 'Broadcasts smart dispatch API', type: :request do
     expect(body['counts']).to include('sent' => 1, 'replied' => 1, 'skipped' => 1, 'skipped_by_reason' => { 'opted_out' => 1 })
   end
 
+  it 'retomar segue de onde parou: quem faltava continua na fila' do
+    broadcast.update!(status: :paused, pause_reason: 'manual')
+    waiting = create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :pending)
+
+    post "#{base}/#{broadcast.id}/launch", headers: admin.create_new_auth_token
+
+    expect(broadcast.reload).to be_status_running
+    expect(broadcast.pause_reason).to be_nil
+    expect(waiting.reload).to be_status_pending
+    expect(enqueued_jobs.last[:job]).to eq(Broadcasts::DispatchJob)
+  end
+
+  it 'reenvia quem falhou por pagamento da conta na Meta e retoma' do
+    broadcast.update!(status: :paused, pause_reason: 'manual')
+    conversation = create(:conversation, account: account, inbox: inbox, contact: quiet)
+    refused = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, status: :failed,
+                               content_attributes: { external_error: '131042: Business eligibility payment issue' })
+    create(:broadcast_recipient, broadcast: broadcast, contact: quiet, status: :sent, sent_at: Time.current, message: refused)
+
+    get "#{base}/#{broadcast.id}/recipients", headers: admin.create_new_auth_token
+    expect(response.parsed_body['counts']).to include('retryable' => 1)
+
+    post "#{base}/#{broadcast.id}/retry_failed", headers: admin.create_new_auth_token
+
+    expect(broadcast.reload).to be_status_running
+    expect(broadcast.broadcast_recipients.status_pending.count).to eq(1)
+  end
+
   it 'pede variações à IA da conta' do
     allow(Broadcasts::VariationSuggestionService).to receive(:new).and_return(instance_double(Broadcasts::VariationSuggestionService,
                                                                                               perform: %w[A B]))

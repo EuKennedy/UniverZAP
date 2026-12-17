@@ -67,7 +67,12 @@
       "SHOWING": "Showing {start}–{end} of {total}",
       "PER_PAGE": "Per page",
       "RESUMES_AT": "Resumes {time}",
-      "CONTINUE_SETUP": "Continue setting up"
+      "CONTINUE_SETUP": "Continue setting up",
+      "PAUSE": "Pause",
+      "RESUME": "Resume",
+      "PAUSED_TOAST": "Broadcast paused",
+      "RESUMED_TOAST": "Broadcast resumed",
+      "TOGGLE_ERROR": "Couldn't change the broadcast."
     },
     "COMPOSER": {
       "TITLE": "Campaign",
@@ -256,8 +261,17 @@
       "WAITING_META": "Meta's 24h limit is full. The broadcast resumes on its own from {time}.",
       "EDIT": "View setup",
       "ERRORS": {
-        "UNDELIVERABLE": "Number not on WhatsApp or unable to receive"
-      }
+        "UNDELIVERABLE": "Number not on WhatsApp or unable to receive",
+        "PAYMENT": "Payment issue on the Meta account"
+      },
+      "RESUME": "Resume broadcast",
+      "RESUME_ERROR": "Couldn't resume the campaign.",
+      "PAUSED_SAVED": "Broadcast paused. The ones left ({pending}) are kept: resuming picks up where it stopped.",
+      "RETRY": "Resend {count}",
+      "RETRY_HINT": "{count} didn't go out because of a payment issue on the Meta account. Fix the card, then resend.",
+      "RETRY_BILLING": "Open Meta payments",
+      "RETRY_DONE": "{count} went back in line and the broadcast resumed.",
+      "RETRY_ERROR": "Couldn't resend."
     },
     "TABS": {
       "BROADCASTS": "Broadcasts",
