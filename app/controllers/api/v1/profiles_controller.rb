@@ -10,7 +10,8 @@ class Api::V1::ProfilesController < Api::BaseController
       @user.update!(password_params.except(:current_password))
     end
 
-    @user.assign_attributes(profile_params)
+    @user.assign_attributes(profile_params.except(:ui_settings))
+    merge_ui_settings
     @user.custom_attributes.merge!(custom_attributes_params)
     @user.save!
   end
@@ -97,6 +98,16 @@ class Api::V1::ProfilesController < Api::BaseController
 
   def auto_offline_params
     params.require(:profile).permit(:account_id, :auto_offline)
+  end
+
+  # Each tab sends the whole ui_settings it holds in memory. A tab left open
+  # from before a change (made in another tab, or set up for the agent by an
+  # admin) used to write its stale copy over everything and wipe the new keys.
+  # Merging keeps what the tab never knew about.
+  def merge_ui_settings
+    return unless profile_params.key?(:ui_settings)
+
+    @user.ui_settings = (@user.ui_settings || {}).merge(profile_params[:ui_settings].to_h)
   end
 
   def profile_params
