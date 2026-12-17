@@ -54,6 +54,10 @@ class ActionCableListener < BaseListener
     broadcast(account, tokens, MESSAGE_UPDATED, message.push_event_data.merge(previous_changes: event.data[:previous_changes]))
   end
 
+  # Reactions reach the screens as a plain message update; webhooks and bots
+  # never hear about them (see Messages::ReactionService).
+  alias message_reacted message_updated
+
   def first_reply_created(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation

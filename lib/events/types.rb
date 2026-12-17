@@ -43,6 +43,8 @@ module Events::Types
   FIRST_REPLY_CREATED = 'first.reply.created'
   REPLY_CREATED = 'reply.created'
   MESSAGE_UPDATED = 'message.updated'
+  # a reaction changed on a message: only the open screens hear it
+  MESSAGE_REACTED = 'message.reacted'
 
   # contact events
   CONTACT_CREATED = 'contact.created'

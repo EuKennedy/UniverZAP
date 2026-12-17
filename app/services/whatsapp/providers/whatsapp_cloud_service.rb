@@ -1,4 +1,6 @@
 class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseService
+  include Whatsapp::Providers::CloudReaction
+
   def send_message(phone_number, message)
     @message = message
 

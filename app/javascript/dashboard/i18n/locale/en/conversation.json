@@ -336,6 +336,16 @@
       "REMOVE": "Remove",
       "ASSIGN": "Assign"
     },
+    "REACTIONS": {
+      "ADD": "React",
+      "MORE": "More emojis",
+      "TEAM": "Team",
+      "TEAM_AGENT": "{name} (team)",
+      "CUSTOMER": "Customer",
+      "REMOVE_HINT": "click to take yours back",
+      "SAME_HINT": "click to react the same",
+      "ERROR": "Couldn't react on WhatsApp. Try again."
+    },
     "CONTEXT_MENU": {
       "COPY": "Copy",
       "REPLY_TO": "Reply to this message",

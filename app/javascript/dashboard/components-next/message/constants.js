@@ -1,3 +1,6 @@
+// The row offered on hover and in the right-click menu, like on WhatsApp.
+export const QUICK_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+
 export const MESSAGE_TYPES = {
   INCOMING: 0,
   OUTGOING: 1,
