@@ -15,6 +15,11 @@ class Whatsapp::Providers::WhatsappWahaService < Whatsapp::Providers::BaseServic
     send_text_message(chat_id_for(phone_number), message)
   end
 
+  # `message_id` is the WAHA id we stored as the message's source_id.
+  def send_reaction(_phone_number, message_id, emoji)
+    session_service.send_reaction(message_id: message_id, emoji: emoji)
+  end
+
   def sync_templates
     whatsapp_channel.mark_message_templates_updated
     whatsapp_channel.update(message_templates: [])

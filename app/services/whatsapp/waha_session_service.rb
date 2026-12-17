@@ -7,6 +7,7 @@ class Whatsapp::WahaSessionService
   include Whatsapp::WahaChatwootApp
   include Whatsapp::WahaGroupsApi
   include Whatsapp::WahaLidsApi
+  include Whatsapp::WahaMessagesApi
   include Whatsapp::WahaProfileApi
   include Whatsapp::WahaStatusApi
 

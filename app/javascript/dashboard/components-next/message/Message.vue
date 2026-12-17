@@ -3,7 +3,8 @@ import { onMounted, computed, ref, toRefs } from 'vue';
 import { useTimeoutFn } from '@vueuse/core';
 import { provideMessageContext } from './provider.js';
 import { useTrack } from 'dashboard/composables';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -42,6 +43,8 @@ import FormBubble from './bubbles/Form.vue';
 import VoiceCallBubble from './bubbles/VoiceCall.vue';
 
 import MessageError from './MessageError.vue';
+import MessageReactions from './MessageReactions.vue';
+import ReactionPicker from './ReactionPicker.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 
@@ -147,6 +150,7 @@ const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
 const { replaceInstallationName } = useBranding();
+const store = useStore();
 
 /**
  * Computes the message variant based on props
@@ -356,6 +360,55 @@ const isMessageDeleted = computed(() => {
   return props.contentAttributes?.deleted;
 });
 
+const reactions = computed(() => props.contentAttributes?.reactions || []);
+
+const ourReaction = computed(
+  () => reactions.value.find(reaction => reaction.from === 'team')?.emoji || ''
+);
+
+// WhatsApp only: the official number (Cloud API), the WAHA bridge inbox and
+// the WhatsApp inbox running on WAHA.
+const inboxTakesReactions = computed(() => {
+  const {
+    channel_type: channelType,
+    provider,
+    waha_session: wahaSession,
+  } = inbox.value;
+  if (wahaSession) return true;
+  return (
+    channelType === 'Channel::Whatsapp' &&
+    ['whatsapp_cloud', 'waha'].includes(provider)
+  );
+});
+
+const canReact = computed(() => {
+  const reactableTypes = [
+    MESSAGE_TYPES.INCOMING,
+    MESSAGE_TYPES.OUTGOING,
+    MESSAGE_TYPES.TEMPLATE,
+  ];
+  return (
+    inboxTakesReactions.value &&
+    !props.private &&
+    reactableTypes.includes(props.messageType) &&
+    ![MESSAGE_STATUS.FAILED, MESSAGE_STATUS.PROGRESS].includes(props.status) &&
+    !isMessageDeleted.value &&
+    !props.contentAttributes?.isUnsupported
+  );
+});
+
+async function react(emoji) {
+  try {
+    await store.dispatch('reactToMessage', {
+      conversationId: props.conversationId,
+      messageId: props.id,
+      emoji,
+    });
+  } catch (error) {
+    useAlert(error?.response?.data?.error || t('CONVERSATION.REACTIONS.ERROR'));
+  }
+}
+
 const payloadForContextMenu = computed(() => {
   return {
     id: props.id,
@@ -387,6 +440,7 @@ const contextMenuEnabledOptions = computed(() => {
       !props.private &&
       props.inboxSupportsReplyTo.outgoing &&
       !isFailedOrProcessing,
+    react: canReact.value,
   };
 });
 
@@ -562,7 +616,35 @@ provideMessageContext({
         }"
         @contextmenu="openContextMenu($event)"
       >
-        <Component :is="componentToRender" />
+        <div
+          class="relative flex flex-col min-w-0 group/bubble"
+          :class="{
+            'items-end': orientation === ORIENTATION.RIGHT,
+            'items-start': orientation === ORIENTATION.LEFT,
+            'w-full': variant === MESSAGE_VARIANTS.EMAIL,
+          }"
+        >
+          <Component :is="componentToRender" />
+          <MessageReactions
+            v-if="reactions.length"
+            :reactions="reactions"
+            :can-react="canReact"
+            class="relative z-10 -mt-1.5 px-2"
+            @react="react"
+          />
+          <ReactionPicker
+            v-if="canReact"
+            :align="orientation === ORIENTATION.RIGHT ? 'end' : 'start'"
+            :current="ourReaction"
+            class="absolute top-1 z-20"
+            :class="
+              orientation === ORIENTATION.RIGHT
+                ? 'ltr:right-full ltr:mr-1.5 rtl:left-full rtl:ml-1.5'
+                : 'ltr:left-full ltr:ml-1.5 rtl:right-full rtl:mr-1.5'
+            "
+            @react="react"
+          />
+        </div>
       </div>
       <MessageError
         v-if="contentAttributes.externalError"
@@ -583,6 +665,7 @@ provideMessageContext({
         @open="openContextMenu"
         @close="closeContextMenu"
         @reply-to="handleReplyTo"
+        @react="react"
       />
     </div>
   </div>

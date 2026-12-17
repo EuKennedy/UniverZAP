@@ -228,6 +228,10 @@ en:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      reactions:
+        not_allowed: This message can't get a reaction
+        not_found: Couldn't find this message on WhatsApp to react to it
+        send_failed: WhatsApp didn't take the reaction. Try again in a moment
       invalid_hex_color: must be a hex color
     categories:
       locale:

@@ -41,8 +41,13 @@ const props = defineProps({
 
 const emit = defineEmits(['retry']);
 
+// A WhatsApp reaction shows on the message it reacts to (MessageReactions),
+// never as a line of its own.
 const allMessages = computed(() => {
-  return useCamelCase(props.messages, {
+  const visible = props.messages.filter(
+    message => !message.content_attributes?.is_reaction
+  );
+  return useCamelCase(visible, {
     deep: true,
     stopPaths: ['content_attributes.translations'],
   });

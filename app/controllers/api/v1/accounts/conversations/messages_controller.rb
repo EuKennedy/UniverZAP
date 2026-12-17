@@ -36,6 +36,14 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     render_could_not_create_error(e.message)
   end
 
+  # The agent reacts on WhatsApp; an empty emoji takes the reaction back.
+  def react
+    @message = Messages::SendReactionService.new(message: message, emoji: params[:emoji].to_s, user: Current.user).perform
+    render :create
+  rescue Messages::SendReactionService::Error => e
+    render_could_not_create_error(e.message)
+  end
+
   def translate
     return head :ok if already_translated_content_available?
 

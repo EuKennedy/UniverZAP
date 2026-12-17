@@ -211,6 +211,10 @@ pt_BR:
     messages:
       search:
         time_range_limit_exceeded: 'A pesquisa está limitada aos últimos %{days} dias'
+      reactions:
+        not_allowed: Esta mensagem não aceita reação
+        not_found: Não achei esta mensagem no WhatsApp para reagir
+        send_failed: O WhatsApp não aceitou a reação. Tente de novo em instantes
     categories:
       locale:
         unique: deve ser único na categoria e no portal

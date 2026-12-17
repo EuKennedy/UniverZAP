@@ -25,8 +25,8 @@ class Whatsapp::IncomingMessageBaseService
   private
 
   def process_messages
-    # We don't support reactions & ephemeral message now, we need to skip processing the message
-    # if the webhook event is a reaction or an ephermal message or an unsupported message.
+    return process_reaction if message_type == 'reaction'
+    # Ephemeral and unsupported messages are skipped.
     return if unprocessable_message_type?(message_type)
 
     # Multiple webhook events can be received for the same message due to
@@ -45,6 +45,18 @@ class Whatsapp::IncomingMessageBaseService
     # WAHA-backed accounts lost contacts after redeploys.
     release_message_lock!
     raise
+  end
+
+  # A reaction (❤️, 👍…) lands on the message it reacts to and creates nothing:
+  # no new message, no turn change, no reopening (see Messages::ReactionService).
+  # An echo is one we sent from the WhatsApp Business app.
+  def process_reaction
+    reaction = messages_data.first[:reaction] || {}
+    target = inbox.messages.find_by(source_id: reaction[:message_id]) if reaction[:message_id].present?
+    return if target.nil?
+
+    from = outgoing_echo ? Messages::ReactionService::TEAM : Messages::ReactionService::CONTACT
+    Messages::ReactionService.new(message: target, emoji: reaction[:emoji].to_s, from: from).perform
   end
 
   def persist_inbound_message!

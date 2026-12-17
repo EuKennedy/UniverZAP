@@ -332,6 +332,16 @@
       "REMOVE": "Excluir",
       "ASSIGN": "Atribuir"
     },
+    "REACTIONS": {
+      "ADD": "Reagir",
+      "MORE": "Mais emojis",
+      "TEAM": "Equipe",
+      "TEAM_AGENT": "{name} (equipe)",
+      "CUSTOMER": "Cliente",
+      "REMOVE_HINT": "clique para tirar a sua",
+      "SAME_HINT": "clique para reagir igual",
+      "ERROR": "Não deu para reagir no WhatsApp. Tente de novo."
+    },
     "CONTEXT_MENU": {
       "COPY": "Copiar",
       "REPLY_TO": "Responder mensagem",

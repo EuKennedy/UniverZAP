@@ -44,6 +44,7 @@ class Message < ApplicationRecord
   include MessageFilterHelpers
   include Liquidable
   include WahaDelayedDelivery
+  include WahaReaction
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15
 
   TEMPLATE_PARAMS_SCHEMA = {
@@ -357,6 +358,10 @@ class Message < ApplicationRecord
   end
 
   def execute_after_create_commit_callbacks
+    # A reaction lands on the message it reacts to and touches nothing else:
+    # no turn change, no reopening, no bots (see WahaReaction).
+    return apply_waha_reaction if reaction?
+
     # rails issue with order of active record callbacks being executed https://github.com/rails/rails/issues/20911
     # Activity first: reopening broadcasts the conversation, and that payload
     # must already carry who has the last word.

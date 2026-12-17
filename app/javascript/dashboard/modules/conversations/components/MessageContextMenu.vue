@@ -14,6 +14,7 @@ import {
 import MenuItem from '../../../components/widgets/conversation/contextMenu/menuItem.vue';
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { QUICK_REACTIONS } from 'dashboard/components-next/message/constants';
 
 export default {
   components: {
@@ -44,12 +45,13 @@ export default {
       default: false,
     },
   },
-  emits: ['open', 'close', 'replyTo'],
+  emits: ['open', 'close', 'replyTo', 'react'],
   setup() {
     const { getPlainText } = useMessageFormatter();
 
     return {
       getPlainText,
+      quickReactions: QUICK_REACTIONS,
     };
   },
   data() {
@@ -129,6 +131,10 @@ export default {
       useTrack(CONVERSATION_EVENTS.TRANSLATE_A_MESSAGE);
       this.handleClose();
     },
+    handleReact(emoji) {
+      this.$emit('react', emoji);
+      this.handleClose();
+    },
     handleReplyTo() {
       this.$emit('replyTo', this.message);
       this.handleClose();
@@ -197,6 +203,20 @@ export default {
       @close="handleClose"
     >
       <div class="menu-container">
+        <div
+          v-if="enabledOptions['react']"
+          class="flex items-center gap-0.5 pb-1 mb-1 border-b border-n-weak"
+        >
+          <button
+            v-for="emoji in quickReactions"
+            :key="emoji"
+            type="button"
+            class="grid place-items-center size-8 rounded-full text-lg leading-none transition-transform duration-150 hover:bg-n-alpha-2 motion-safe:hover:scale-125"
+            @click.stop="handleReact(emoji)"
+          >
+            {{ emoji }}
+          </button>
+        </div>
         <MenuItem
           v-if="enabledOptions['replyTo']"
           :option="{
