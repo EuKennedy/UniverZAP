@@ -34,11 +34,12 @@ class Broadcasts::AudienceResolver
   # Redisparo (cópia feita em "Duplicar"): quem já recebeu a campanha de origem
   # não recebe de novo, nem o número sem WhatsApp (131026), que falharia outra
   # vez. Volta quem falhou por outro motivo (pagamento da conta, limite) e quem
-  # ficou na fila sem sair.
+  # ficou na fila sem sair. Outra campanha com o mesmo template oficial conta
+  # igual: a mensagem é a mesma, então quem recebeu por ela já recebeu.
   def already_reached_ids
     @already_reached_ids ||= begin
       sources = Array(@filters['skip_received_from']).map(&:to_i).reject(&:zero?)
-      sources.empty? ? [] : reached_in(sources) & candidate_ids
+      sources.empty? ? [] : reached_in(sources + same_template_ids) & candidate_ids
     end
   end
 
@@ -66,6 +67,13 @@ class Broadcasts::AudienceResolver
   end
 
   private
+
+  def same_template_ids
+    name = @broadcast.message.to_h.dig('template', 'name')
+    return [] if name.blank?
+
+    @account.broadcasts.where.not(id: @broadcast.id).where("broadcasts.message->'template'->>'name' = ?", name).pluck(:id)
+  end
 
   def reached_in(sources)
     BroadcastRecipient.where(broadcast_id: @account.broadcasts.where(id: sources).select(:id), status: %w[sent delivered read])
