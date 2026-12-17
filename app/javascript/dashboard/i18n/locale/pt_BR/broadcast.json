@@ -67,7 +67,12 @@
       "SHOWING": "Mostrando {start}–{end} de {total}",
       "PER_PAGE": "Por página",
       "RESUMES_AT": "Volta {time}",
-      "CONTINUE_SETUP": "Continuar configurando"
+      "CONTINUE_SETUP": "Continuar configurando",
+      "PAUSE": "Pausar",
+      "RESUME": "Retomar",
+      "PAUSED_TOAST": "Disparo pausado",
+      "RESUMED_TOAST": "Disparo retomado",
+      "TOGGLE_ERROR": "Não foi possível mudar o disparo."
     },
     "COMPOSER": {
       "TITLE": "Campanha",
@@ -256,8 +261,17 @@
       "WAITING_META": "O limite de 24h da Meta está cheio. O disparo continua sozinho a partir de {time}.",
       "EDIT": "Ver configuração",
       "ERRORS": {
-        "UNDELIVERABLE": "Número sem WhatsApp ou que não pode receber"
-      }
+        "UNDELIVERABLE": "Número sem WhatsApp ou que não pode receber",
+        "PAYMENT": "Pagamento pendente na conta da Meta"
+      },
+      "RESUME": "Retomar disparo",
+      "RESUME_ERROR": "Não foi possível retomar a campanha.",
+      "PAUSED_SAVED": "Disparo pausado. Quem falta ({pending}) fica guardado: ao retomar, ele segue de onde parou.",
+      "RETRY": "Reenviar {count}",
+      "RETRY_HINT": "{count} não saíram por pendência de pagamento na conta da Meta. Depois de corrigir o cartão, reenvie.",
+      "RETRY_BILLING": "Abrir pagamentos da Meta",
+      "RETRY_DONE": "{count} voltaram para a fila e o disparo seguiu.",
+      "RETRY_ERROR": "Não foi possível reenviar."
     },
     "TABS": {
       "BROADCASTS": "Disparos",
@@ -332,7 +346,8 @@
       "ELIGIBLE": "vão receber",
       "EXCLUDED": {
         "OPTED_OUT": "1 pediu para não receber — fica de fora | {count} pediram para não receber — ficam de fora",
-        "RECENT_ACTIVITY": "1 está conversando com o salão agora — fica de fora | {count} estão conversando com o salão agora — ficam de fora"
+        "RECENT_ACTIVITY": "1 está conversando com o salão agora — fica de fora | {count} estão conversando com o salão agora — ficam de fora",
+        "ALREADY_RECEIVED": "1 já recebeu a campanha original — fica de fora | {count} já receberam a campanha original — ficam de fora"
       },
       "ESTIMATE": "Cerca de {perHour}/hora e até {perDay}/dia, das {start}h às {end}h: ~{days} dia(s) para chegar em todas.",
       "ESTIMATE_OFFICIAL": "Limite da sua conta na Meta: {limit} pessoas a cada 24h: ~{days} dia(s) para chegar em todas.",

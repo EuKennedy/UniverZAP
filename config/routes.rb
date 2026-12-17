@@ -429,6 +429,7 @@ Rails.application.routes.draw do
             member do
               post :launch
               post :pause
+              post :retry_failed
               get :audience_preview
               get :recipients
               get :export

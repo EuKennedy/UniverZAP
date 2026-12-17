@@ -27,6 +27,10 @@ class BroadcastPolicy < ApplicationPolicy
     @account_user.administrator?
   end
 
+  def retry_failed?
+    @account_user.administrator?
+  end
+
   def audience_preview?
     @account_user.present?
   end

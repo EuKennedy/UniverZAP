@@ -18,7 +18,7 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
   def duplicate
     copy = @broadcast.dup
     copy.assign_attributes(name: I18n.t('broadcasts.copy_name', name: @broadcast.name), status: :draft, scheduled_at: nil, pause_reason: nil,
-                           cold_contacts_confirmed_at: nil, cold_contacts_confirmed_by_id: nil)
+                           cold_contacts_confirmed_at: nil, cold_contacts_confirmed_by_id: nil, audience: audience_skipping_reached)
     copy.save!
     @broadcast = copy
     render :show
@@ -62,6 +62,13 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
   def pause
     @broadcast.update!(status: :paused, pause_reason: 'manual')
     render :show
+  end
+
+  # Quem falhou por pagamento da conta na Meta volta para a fila e o disparo
+  # segue (ver Broadcasts::RetryService).
+  def retry_failed
+    Broadcasts::RetryService.new(@broadcast).perform
+    launch
   end
 
   # Who would receive it, who the guard leaves out, the exact text of a
@@ -131,7 +138,7 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
     {
       total: rel.count, sent: sent.count, pending: rel.status_pending.count,
       replied: sent.where.not(replied_at: nil).count,
-      failed: rel.status_failed.count + acks['failed'].to_i
+      failed: rel.status_failed.count + acks['failed'].to_i, retryable: Broadcasts::RetryService.retryable(@broadcast).count
     }.merge(delivery_counts(acks), skipped_counts(rel))
   end
 
@@ -170,6 +177,13 @@ class Api::V1::Accounts::BroadcastsController < Api::V1::Accounts::BaseControlle
 
   def fetch_broadcast
     @broadcast = Current.account.broadcasts.find(params[:id])
+  end
+
+  # A cópia não manda de novo para quem já recebeu a original (nem para quem
+  # já tinha recebido as campanhas de onde a original veio).
+  def audience_skipping_reached
+    audience = @broadcast.audience_filters
+    audience.merge('skip_received_from' => (Array(audience['skip_received_from']) + [@broadcast.id]).uniq)
   end
 
   def authorize_action

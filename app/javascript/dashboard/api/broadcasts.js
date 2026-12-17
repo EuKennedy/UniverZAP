@@ -18,6 +18,11 @@ class BroadcastsAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/launch`);
   }
 
+  // Who failed over the Meta account payment goes back in line, and it resumes.
+  retryFailed(id) {
+    return axios.post(`${this.url}/${id}/retry_failed`);
+  }
+
   pause(id) {
     return axios.post(`${this.url}/${id}/pause`);
   }

@@ -117,6 +117,8 @@ const form = reactive({
     contact_ids: [],
     phone_numbers: [],
     contact_list_ids: [],
+    // Set by "Duplicar": who already got these campaigns is left out.
+    skip_received_from: [],
     ...SEGMENT_DEFAULTS,
   },
   throttle: { ...THROTTLE_DEFAULTS },
@@ -288,7 +290,9 @@ const hasMessage = computed(() => {
 // "Deixar de fora" sozinho não escolhe ninguém (o backend devolve público vazio).
 const hasAudience = computed(() =>
   Object.entries(form.audience)
-    .filter(([key]) => key !== 'exclude_label_ids')
+    .filter(
+      ([key]) => !['exclude_label_ids', 'skip_received_from'].includes(key)
+    )
     .some(([, value]) =>
       Array.isArray(value) ? value.length > 0 : Boolean(value)
     )
@@ -440,6 +444,7 @@ const hydrate = record => {
   form.audience.contact_ids = aud.contact_ids || [];
   form.audience.phone_numbers = aud.phone_numbers || [];
   form.audience.contact_list_ids = aud.contact_list_ids || [];
+  form.audience.skip_received_from = aud.skip_received_from || [];
   Object.keys(SEGMENT_DEFAULTS).forEach(key => {
     form.audience[key] = aud[key] ?? SEGMENT_DEFAULTS[key];
   });
