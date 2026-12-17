@@ -17,7 +17,7 @@ RSpec.describe 'Message reactions API', type: :request do
   end
 
   it 'reacts and answers with the message carrying the reaction' do
-    stub_request(:post, 'https://graph.facebook.com/v13.0/random_id/messages')
+    stub_request(:post, "https://graph.facebook.com/v13.0/#{channel.provider_config['phone_number_id']}/messages")
       .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: { messages: [{ id: 'wamid.R' }] }.to_json)
 
     post path, params: { emoji: '❤️' }, headers: agent.create_new_auth_token, as: :json

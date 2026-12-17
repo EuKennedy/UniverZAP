@@ -19,7 +19,7 @@ module Whatsapp::WahaMessagesApi
   def chat_messages(chat_id:, from:, to:, from_me:)
     return [] unless chat_id.to_s.match?(CHAT_ID_FORMAT)
 
-    query = { limit: 50, downloadMedia: false, 'filter.timestamp.gte' => from, 'filter.timestamp.lte' => to,
+    query = { 'limit' => 50, 'downloadMedia' => false, 'filter.timestamp.gte' => from, 'filter.timestamp.lte' => to,
               'filter.fromMe' => from_me }.to_query
     Array(request(:get, "/api/#{@session_name}/chats/#{chat_id}/messages?#{query}"))
   end

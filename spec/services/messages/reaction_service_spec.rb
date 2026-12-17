@@ -5,8 +5,8 @@ RSpec.describe Messages::ReactionService do
   let(:message) { create(:message, account: account) }
   let(:agent) { create(:user, account: account, name: 'Bruna') }
 
-  def react(emoji, from: described_class::TEAM, **options)
-    described_class.new(message: message, emoji: emoji, from: from, **options).perform
+  def react(emoji, from: described_class::TEAM, **)
+    described_class.new(message: message, emoji: emoji, from: from, **).perform
     message.reload.content_attributes['reactions']
   end
 

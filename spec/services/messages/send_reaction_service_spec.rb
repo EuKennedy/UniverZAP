@@ -15,7 +15,7 @@ RSpec.describe Messages::SendReactionService do
     end
     let(:conversation) { create(:conversation, account: account, inbox: channel.inbox, contact_inbox: contact_inbox, contact: contact_inbox.contact) }
     let(:message) { create(:message, account: account, inbox: channel.inbox, conversation: conversation, source_id: 'wamid.ABC') }
-    let(:endpoint) { 'https://graph.facebook.com/v13.0/random_id/messages' }
+    let(:endpoint) { "https://graph.facebook.com/v13.0/#{channel.provider_config['phone_number_id']}/messages" }
 
     it 'sends the reaction to the message on WhatsApp and shows it' do
       stub_request(:post, endpoint)
@@ -23,9 +23,8 @@ RSpec.describe Messages::SendReactionService do
 
       described_class.new(message: message, emoji: '❤️', user: agent).perform
 
-      expect(a_request(:post, endpoint).with(body: hash_including('type' => 'reaction', 'to' => '5533999990000',
-                                                                 'reaction' => { 'message_id' => 'wamid.ABC', 'emoji' => '❤️' })))
-        .to have_been_made
+      sent = { 'type' => 'reaction', 'to' => '5533999990000', 'reaction' => { 'message_id' => 'wamid.ABC', 'emoji' => '❤️' } }
+      expect(a_request(:post, endpoint).with(body: hash_including(sent))).to have_been_made
       expect(reactions(message)).to contain_exactly(include('emoji' => '❤️', 'from' => 'team', 'name' => 'Bruna'))
     end
 
