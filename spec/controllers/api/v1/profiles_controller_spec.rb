@@ -154,6 +154,18 @@ RSpec.describe 'Profile API', type: :request do
         json_response = response.parsed_body
         expect(json_response['ui_settings']['is_contact_sidebar_open']).to be(false)
       end
+
+      # A stale tab that never saw a setting must not wipe it.
+      it 'keeps the ui settings the request does not mention' do
+        agent.update!(ui_settings: { 'conversation_list_simple' => true, 'conversation_list_view' => 'me' })
+
+        put '/api/v1/profile',
+            params: { profile: { ui_settings: { conversation_list_view: 'waiting' } } },
+            headers: agent.create_new_auth_token,
+            as: :json
+
+        expect(agent.reload.ui_settings).to include('conversation_list_simple' => true, 'conversation_list_view' => 'waiting')
+      end
     end
 
     context 'when an authenticated user updates email' do
