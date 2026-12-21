@@ -5,13 +5,13 @@ require 'rails_helper'
 RSpec.describe Broadcasts::OptOutService do
   describe '.opt_out_text?' do
     ['Não quero mais receber essas mensagens', 'por favor PARE DE MANDAR', 'me tira da lista', 'Sair', 'stop',
-     'quero me descadastrar', 'não me mande mais isso'].each do |text|
+     'quero me descadastrar', 'não me mande mais isso', 'Parar promoções', 'Stop promotions'].each do |text|
       it "reconhece #{text.inspect}" do
         expect(described_class.opt_out_text?(text)).to be(true)
       end
     end
 
-    ['Vou sair mais cedo hoje', 'cancelar', 'quero receber o orçamento', 'pode parar o carro aí', ''].each do |text|
+    ['Vou sair mais cedo hoje', 'cancelar', 'quero receber o orçamento', 'pode parar o carro aí', 'tem cupom para promoção?', ''].each do |text|
       it "ignora #{text.inspect}" do
         expect(described_class.opt_out_text?(text)).to be(false)
       end

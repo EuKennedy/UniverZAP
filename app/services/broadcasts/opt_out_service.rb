@@ -16,7 +16,11 @@ class Broadcasts::OptOutService
     /\bdescadastr/,
     /\b(me )?(tira|tirem|remova|remover|exclua|excluir) (o )?(meu numero|meu contato|da lista|dessa lista|desta lista)\b/,
     /\bsair da lista\b/,
-    /\bcancelar (a )?inscricao\b/
+    /\bcancelar (a )?inscricao\b/,
+    # Botão de descadastro dos templates de marketing ("Parar promoções", ou
+    # "Stop promotions" no padrão da Meta). Sem "para": "cupom para promoção".
+    /\b(parar|pare) (de receber )?(as )?promoc(oes|ao)\b/,
+    /\bstop promotions?\b/
   ].freeze
   # "cancelar" sozinho fica de fora: no salão quase sempre é cancelar o horário.
   SINGLE_WORDS = %w[sair parar pare stop descadastrar].freeze
