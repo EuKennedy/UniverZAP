@@ -89,6 +89,18 @@ class Ai::Belezaki::AgentClient
     get('/clients/lookup', phone: phone)
   end
 
+  # Feed of the name each client is saved under, by phone. `name: nil` means the
+  # salon has no real name for that client and takes the one we know.
+  def client_names(cursor: nil)
+    get('/clients/names', cursor: cursor)
+  end
+
+  # The way back: names for clients the salon saved without one. Belezaki only
+  # fills those and never replaces a name the salon saved. POST, so 201.
+  def fill_client_names(names)
+    request(:post, '/clients/names', { body: { names: names }.to_json }, WRITE_TIMEOUT)
+  end
+
   def reschedule_appointment(id, payload)
     request(:patch, "/appointments/#{CGI.escape(id.to_s)}", { body: payload.to_json }, WRITE_TIMEOUT)
   end
