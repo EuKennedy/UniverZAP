@@ -66,4 +66,7 @@ module Redis::RedisKeys
   # once at the login bridge). Short TTL + negative caching spares 2-3 DB queries
   # on every autopilot reply.
   BELEZAKI_EXTERNAL_ID = 'BELEZAKI_EXTERNAL_ID::%<account_id>d'.freeze
+  # Last cursor of the belezaki client-name feed per account (Belezaki::ContactNameSyncService).
+  # No TTL: losing it only costs one full re-read.
+  BELEZAKI_NAMES_CURSOR = 'BELEZAKI_NAMES_CURSOR::%<account_id>d'.freeze
 end

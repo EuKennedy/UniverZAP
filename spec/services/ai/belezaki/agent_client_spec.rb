@@ -118,6 +118,24 @@ RSpec.describe Ai::Belezaki::AgentClient do
 
       expect(client.client_lookup(phone: '+5531984956383')['stats']).to eq('visits' => 2)
     end
+
+    it 'reads the client-name feed from a cursor' do
+      stub_request(:get, "#{base}/clients/names")
+        .with(query: { cursor: 'c-1' })
+        .to_return(status: 200, body: '{"names":[],"next_cursor":"c-2","has_more":false}',
+                   headers: { 'Content-Type' => 'application/json' })
+
+      expect(client.client_names(cursor: 'c-1')['next_cursor']).to eq('c-2')
+    end
+
+    it 'sends names back for clients saved without one, and takes the 201' do
+      stub_request(:post, "#{base}/clients/names")
+        .with(body: { names: [{ phone: '+5511900000002', name: 'Joana' }] }.to_json)
+        .to_return(status: 201, body: '{"results":[{"phone":"+5511900000002","status":"filled"}]}',
+                   headers: { 'Content-Type' => 'application/json' })
+
+      expect(client.fill_client_names([{ phone: '+5511900000002', name: 'Joana' }])['results'].first['status']).to eq('filled')
+    end
   end
 
   describe 'retry' do
