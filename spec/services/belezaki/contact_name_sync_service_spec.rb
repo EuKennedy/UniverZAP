@@ -11,6 +11,12 @@ RSpec.describe Belezaki::ContactNameSyncService do
 
   around { |example| with_modified_env(UNIVERZAP_AGENT_API_KEY: 'shared-key') { example.run } }
 
+  # Ligar o app belezaki dispara a sondagem do salão.
+  before do
+    stub_request(:get, "#{base}/salon")
+      .to_return(status: 200, body: '{"name":"Bella","timezone":"America/Sao_Paulo"}', headers: json)
+  end
+
   after { Redis::Alfred.delete(cursor_key) }
 
   def stub_feed(names, cursor: nil, next_cursor: 'c-1', has_more: false)
