@@ -13,6 +13,7 @@ import { useBranding } from 'shared/composables/useBranding';
 import SimpleDivider from '../../components/Divider/SimpleDivider.vue';
 import FormInput from '../../components/Form/Input.vue';
 import GoogleOAuthButton from '../../components/GoogleOauth/Button.vue';
+import UniverhubLoginButton from '../../components/UniverhubLogin/Button.vue';
 import Spinner from 'shared/components/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -21,6 +22,10 @@ import MfaVerification from 'dashboard/components/auth/MfaVerification.vue';
 const ERROR_MESSAGES = {
   'no-account-found': 'LOGIN.OAUTH.NO_ACCOUNT_FOUND',
   'business-account-only': 'LOGIN.OAUTH.BUSINESS_ACCOUNTS_ONLY',
+  'univerhub-failed': 'LOGIN.OAUTH.UNIVERHUB_FAILED',
+  'univerhub-cancelled': 'LOGIN.OAUTH.UNIVERHUB_CANCELLED',
+  'univerhub-email': 'LOGIN.OAUTH.UNIVERHUB_EMAIL',
+  'univerhub-mfa': 'LOGIN.OAUTH.UNIVERHUB_MFA',
   'saml-authentication-failed': 'LOGIN.SAML.API.ERROR_MESSAGE',
   'saml-not-enabled': 'LOGIN.SAML.API.ERROR_MESSAGE',
 };
@@ -32,6 +37,7 @@ export default {
   components: {
     FormInput,
     GoogleOAuthButton,
+    UniverhubLoginButton,
     Spinner,
     NextButton,
     SimpleDivider,
@@ -94,6 +100,9 @@ export default {
         Boolean(window.chatwootConfig.googleOAuthClientId)
       );
     },
+    showUniverhubLogin() {
+      return this.allowedLoginMethods.includes('univerhub');
+    },
     showSignupLink() {
       return window.chatwootConfig.signupEnabled === 'true';
     },
@@ -126,6 +135,14 @@ export default {
           return this.$t('LOGIN.OAUTH.NO_ACCOUNT_FOUND');
         case 'LOGIN.OAUTH.BUSINESS_ACCOUNTS_ONLY':
           return this.$t('LOGIN.OAUTH.BUSINESS_ACCOUNTS_ONLY');
+        case 'LOGIN.OAUTH.UNIVERHUB_FAILED':
+          return this.$t('LOGIN.OAUTH.UNIVERHUB_FAILED');
+        case 'LOGIN.OAUTH.UNIVERHUB_CANCELLED':
+          return this.$t('LOGIN.OAUTH.UNIVERHUB_CANCELLED');
+        case 'LOGIN.OAUTH.UNIVERHUB_EMAIL':
+          return this.$t('LOGIN.OAUTH.UNIVERHUB_EMAIL');
+        case 'LOGIN.OAUTH.UNIVERHUB_MFA':
+          return this.$t('LOGIN.OAUTH.UNIVERHUB_MFA');
         case 'LOGIN.API.UNAUTH':
         default:
           return this.$t('LOGIN.API.UNAUTH');
@@ -276,6 +293,7 @@ export default {
       <div v-if="!email">
         <div class="flex flex-col gap-4">
           <GoogleOAuthButton v-if="showGoogleOAuth" />
+          <UniverhubLoginButton v-if="showUniverhubLogin" />
           <div v-if="showSamlLogin" class="text-center">
             <router-link
               to="/app/login/sso"
@@ -291,7 +309,7 @@ export default {
             </router-link>
           </div>
           <SimpleDivider
-            v-if="showGoogleOAuth || showSamlLogin"
+            v-if="showGoogleOAuth || showUniverhubLogin || showSamlLogin"
             :label="$t('COMMON.OR')"
             class="uppercase"
           />

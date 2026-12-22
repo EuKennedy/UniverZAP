@@ -1091,6 +1091,9 @@ Rails.application.routes.draw do
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'
+  # Sign-in with the univerhub account (OpenID Connect).
+  get 'univerhub/login', to: 'univerhub/logins#new'
+  get 'univerhub/callback', to: 'univerhub/logins#show'
   # ----------------------------------------------------------------------
   # Routes for external service verifications
   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
