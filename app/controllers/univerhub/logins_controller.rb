@@ -14,14 +14,6 @@ class Univerhub::LoginsController < ApplicationController
     back_to_login('univerhub-failed')
   end
 
-  def new
-    attempt = Univerhub::OpenIdService.new_attempt
-    cookies.encrypted[COOKIE] = {
-      value: attempt.to_json, expires: 10.minutes, httponly: true, same_site: :lax, secure: Rails.env.production?
-    }
-    redirect_to hub.authorization_url(attempt), allow_other_host: true
-  end
-
   def show
     attempt = JSON.parse(cookies.encrypted[COOKIE] || '{}')
     cookies.delete(COOKIE)
@@ -32,6 +24,14 @@ class Univerhub::LoginsController < ApplicationController
     return back_to_login('univerhub-email') unless claims['email_verified'] == true
 
     sign_in_by_email(claims['email'])
+  end
+
+  def new
+    attempt = Univerhub::OpenIdService.new_attempt
+    cookies.encrypted[COOKIE] = {
+      value: attempt.to_json, expires: 10.minutes, httponly: true, same_site: :lax, secure: Rails.env.production?
+    }
+    redirect_to hub.authorization_url(attempt), allow_other_host: true
   end
 
   private

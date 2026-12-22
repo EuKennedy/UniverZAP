@@ -23,21 +23,29 @@ RSpec.describe 'Entrar com o univerhub', type: :request do
     "#{signed}.#{encode(signer.sign(nil, signed))}"
   end
 
-  # Button -> hub -> back. Returns where the person ended up.
-  def enter(back = {})
+  def stub_hub
     stub_request(:get, "#{issuer}/.well-known/openid-configuration").to_return(
       body: { authorization_endpoint: "#{issuer}/authorize", token_endpoint: "#{issuer}/token", jwks_uri: "#{issuer}/jwks" }.to_json
     )
     stub_request(:get, "#{issuer}/jwks").to_return(
       body: { keys: [{ kid: 'k', kty: 'OKP', crv: 'Ed25519', x: encode(key.raw_public_key) }] }.to_json
     )
-    get '/univerhub/login'
-    asked = Rack::Utils.parse_query(URI(response.location).query)
+  end
+
+  # Answers only the app's own secret and the verifier of this very attempt (PKCE).
+  def stub_token(asked)
     stub_request(:post, "#{issuer}/token").with(basic_auth: %w[zap shh]) do |request|
       verifier = Rack::Utils.parse_query(request.body)['code_verifier']
       asked['code_challenge'] == encode(Digest::SHA256.digest(verifier))
     end.to_return(body: { id_token: id_token(asked['nonce']) }.to_json)
+  end
 
+  # Button -> hub -> back. Returns where the person ended up.
+  def enter(back = {})
+    stub_hub
+    get '/univerhub/login'
+    asked = Rack::Utils.parse_query(URI(response.location).query)
+    stub_token(asked)
     get '/univerhub/callback', params: { code: 'c', state: asked['state'], iss: issuer }.merge(back)
     URI(response.location)
   end
