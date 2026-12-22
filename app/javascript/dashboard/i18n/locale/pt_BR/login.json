@@ -18,7 +18,12 @@
     "OAUTH": {
       "GOOGLE_LOGIN": "Entrar com o Google",
       "BUSINESS_ACCOUNTS_ONLY": "Use o endereço de endereço eletrônico da empresa para fazer ‘login’",
-      "NO_ACCOUNT_FOUND": "Não encontramos uma conta para seu endereço de correio eletrônico."
+      "NO_ACCOUNT_FOUND": "Não encontramos uma conta para seu endereço de correio eletrônico.",
+      "UNIVERHUB_LOGIN": "Entrar com o univerhub",
+      "UNIVERHUB_FAILED": "Não foi possível entrar pelo univerhub. Tente de novo ou use e-mail e senha.",
+      "UNIVERHUB_CANCELLED": "Você cancelou a entrada pelo univerhub.",
+      "UNIVERHUB_EMAIL": "Confirme o seu e-mail no univerhub e tente de novo.",
+      "UNIVERHUB_MFA": "Sua conta usa verificação em duas etapas: entre com e-mail e senha."
     },
     "FORGOT_PASSWORD": "Esqueceu-se da sua senha?",
     "CREATE_NEW_ACCOUNT": "Criar nova conta",

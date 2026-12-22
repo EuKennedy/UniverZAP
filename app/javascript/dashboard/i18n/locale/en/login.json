@@ -18,7 +18,12 @@
     "OAUTH": {
       "GOOGLE_LOGIN": "Login with Google",
       "BUSINESS_ACCOUNTS_ONLY": "Please use your company email address to login",
-      "NO_ACCOUNT_FOUND": "We couldn't find an account for your email address."
+      "NO_ACCOUNT_FOUND": "We couldn't find an account for your email address.",
+      "UNIVERHUB_LOGIN": "Login with univerhub",
+      "UNIVERHUB_FAILED": "We couldn't sign you in with univerhub. Try again or use your email and password.",
+      "UNIVERHUB_CANCELLED": "You cancelled the univerhub login.",
+      "UNIVERHUB_EMAIL": "Confirm your email in univerhub and try again.",
+      "UNIVERHUB_MFA": "Your account uses two-factor authentication: please log in with your email and password."
     },
     "FORGOT_PASSWORD": "Forgot your password?",
     "CREATE_NEW_ACCOUNT": "Create a new account",
