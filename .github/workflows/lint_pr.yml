@@ -4,7 +4,9 @@
 name: "Lint PR"
 
 on:
-  pull_request_target:
+  # Not `pull_request_target`: GitHub blocks it by default on public repositories
+  # and every run ended in startup_failure. Reading the title needs no secrets.
+  pull_request:
     types:
       - opened
       - edited
